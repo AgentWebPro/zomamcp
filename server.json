@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.zomamcp/zoma",
   "description": "Plan, launch and report on Meta, Google and X ads from Claude, ChatGPT, Codex and Cursor.",
-  "title": "ZomaMCP by AgentWeb",
+  "title": "ZomaMCP",
   "version": "1.0.0",
   "websiteUrl": "https://www.zomamcp.com",
   "remotes": [

@@ -1,8 +1,8 @@
-# ZomaMCP by AgentWeb
+# ZomaMCP
 
 **Plan, launch and report on Meta, Google and X ads from Claude, ChatGPT, Codex and Cursor. Nothing spends until you approve.**
 
-ZomaMCP (Zoma) is a remote MCP server from [AgentWeb](https://agentweb.pro). Connect it to your AI agent and ask in plain English:
+ZomaMCP (Zoma) is a remote MCP server. Connect it to your AI agent and ask in plain English:
 
 - "Report on my Instagram and Facebook ads for the last 30 days."
 - "Build Meta ad campaigns from my own images and videos."
@@ -12,7 +12,7 @@ ZomaMCP (Zoma) is a remote MCP server from [AgentWeb](https://agentweb.pro). Con
 | | |
 |---|---|
 | MCP server | `https://api.agentweb.pro/api/meta-toolkit/mcp` (Streamable HTTP) |
-| Auth | MCP OAuth with your AgentWeb login, or a Zoma bearer token from the setup flow |
+| Auth | MCP OAuth with your Zoma login, or a Zoma bearer token from the setup flow |
 | Registry name | `com.zomamcp/zoma` on the [official MCP Registry](https://registry.modelcontextprotocol.io) ([server.json](./server.json)) |
 | Agent guide | [`skill.md`](https://api.agentweb.pro/api/meta-toolkit/skill.md) |
 | Website | [zomamcp.com](https://www.zomamcp.com) · Docs: [docs.agentweb.pro/zoma](https://docs.agentweb.pro/zoma) |
@@ -38,7 +38,7 @@ ZomaMCP (Zoma) is a remote MCP server from [AgentWeb](https://agentweb.pro). Con
 
 The fastest path on any client: paste this into your agent.
 
-> Get me set up with ZomaMCP, AgentWeb's ads tools for Meta, Google and X. Follow the setup guide at https://api.agentweb.pro/api/meta-toolkit/skill.md. Send me each link I need to open, register the MCP server yourself, then call zoma_status to confirm I'm set up.
+> Get me set up with ZomaMCP, the ads tools for Meta, Google and X. Follow the setup guide at https://api.agentweb.pro/api/meta-toolkit/skill.md. Send me each link I need to open, register the MCP server yourself, then call zoma_status to confirm I'm set up.
 
 You'll approve a sign-in link, connect your Meta ad account, and (only if you want to make changes) add a card. Nothing is charged at that step.
 
@@ -46,7 +46,7 @@ You'll approve a sign-in link, connect your Meta ad account, and (only if you wa
 
 1. Go to **Settings → Connectors → Add custom connector**.
 2. Name it `Zoma` and paste `https://api.agentweb.pro/api/meta-toolkit/mcp`.
-3. Click **Connect** and sign in to AgentWeb.
+3. Click **Connect** and sign in to Zoma.
 4. In a chat, ask: "Call zoma_status and tell me what's left to set up."
 
 ### Claude Code
@@ -55,13 +55,13 @@ You'll approve a sign-in link, connect your Meta ad account, and (only if you wa
 claude mcp add --transport http zoma https://api.agentweb.pro/api/meta-toolkit/mcp
 ```
 
-The first connection opens the AgentWeb login in your browser.
+The first connection opens the Zoma login in your browser.
 
 ### ChatGPT
 
 1. Go to **Settings → Apps & Connectors → Advanced** and turn on developer mode (needed for custom connectors).
 2. **Create** a connector named `Zoma` with the URL `https://api.agentweb.pro/api/meta-toolkit/mcp` and OAuth authentication.
-3. Sign in to AgentWeb when prompted, then enable Zoma in a chat.
+3. Sign in to Zoma when prompted, then enable Zoma in a chat.
 4. Ask: "Use Zoma to call zoma_status."
 
 ### Codex
@@ -91,7 +91,7 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in your project):
 }
 ```
 
-Open **Cursor Settings → MCP**, click **Connect** next to `zoma`, and sign in to AgentWeb.
+Open **Cursor Settings → MCP**, click **Connect** next to `zoma`, and sign in to Zoma.
 
 ### Any other MCP client
 
@@ -151,7 +151,7 @@ Reads and drafts need no card. Going live starts a $1 7-day trial, then $50/mont
 
 ## About
 
-Zoma is built by [AgentWeb](https://agentweb.pro) and runs on the same ad connections and safety checks as AgentWeb's Emma. It is not affiliated with Meta, Google, X, or the unrelated company at zoma.ai.
+Zoma is not affiliated with Meta, Google, X, or the unrelated company at zoma.ai.
 
 This repository holds the public listing materials (README and `server.json`). The server itself is hosted; there is nothing to install.
 
