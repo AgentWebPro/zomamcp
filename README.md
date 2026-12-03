@@ -1,8 +1,8 @@
-# ZomaMCP
+# ZomaMCP by AgentWeb
 
 **Plan, launch and report on Meta, Google and X ads from Claude, ChatGPT, Codex and Cursor. Nothing spends until you approve.**
 
-ZomaMCP (Zoma) is a remote MCP server. Connect it to your AI agent and ask in plain English:
+ZomaMCP (Zoma) is a remote MCP server from [AgentWeb](https://agentweb.pro). Connect it to your AI agent and ask in plain English:
 
 - "Report on my Instagram and Facebook ads for the last 30 days."
 - "Build Meta ad campaigns from my own images and videos."
@@ -38,7 +38,7 @@ ZomaMCP (Zoma) is a remote MCP server. Connect it to your AI agent and ask in pl
 
 The fastest path on any client: paste this into your agent.
 
-> Get me set up with ZomaMCP, the ads tools for Meta, Google and X. Follow the setup guide at https://api.agentweb.pro/api/meta-toolkit/skill.md. Send me each link I need to open, register the MCP server yourself, then call zoma_status to confirm I'm set up.
+> Get me set up with ZomaMCP, AgentWeb's ads tools for Meta, Google and X. Follow the setup guide at https://api.agentweb.pro/api/meta-toolkit/skill.md. Send me each link I need to open, register the MCP server yourself, then call zoma_status to confirm I'm set up.
 
 You'll approve a sign-in link, connect your Meta ad account, and (only if you want to make changes) add a card. Nothing is charged at that step.
 
@@ -151,7 +151,7 @@ Reads and drafts need no card. Going live starts a $1 7-day trial, then $50/mont
 
 ## About
 
-Zoma is not affiliated with Meta, Google, X, or the unrelated company at zoma.ai.
+Zoma is built by [AgentWeb](https://agentweb.pro). It is not affiliated with Meta, Google, X, or the unrelated company at zoma.ai.
 
 This repository holds the public listing materials (README and `server.json`). The server itself is hosted; there is nothing to install.
 
