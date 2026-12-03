@@ -15,7 +15,7 @@ ZomaMCP (Zoma) is a remote MCP server from [AgentWeb](https://agentweb.pro). Con
 | Auth | MCP OAuth with your Zoma login, or a Zoma bearer token from the setup flow |
 | Registry name | `com.zomamcp/zoma` on the [official MCP Registry](https://registry.modelcontextprotocol.io) ([server.json](./server.json)) |
 | Agent guide | [`skill.md`](https://api.agentweb.pro/api/meta-toolkit/skill.md) |
-| Website | [zomamcp.com](https://www.zomamcp.com) · Docs: [docs.agentweb.pro/zoma](https://docs.agentweb.pro/zoma) |
+| Website | [zomamcp.com](https://www.zomamcp.com) · Docs: [zomamcp.com/docs](https://www.zomamcp.com/docs) |
 
 ## What you can ask it to do
 
@@ -40,7 +40,7 @@ The fastest path on any client: paste this into your agent.
 
 > Get me set up with ZomaMCP, AgentWeb's ads tools for Meta, Google and X. Follow the setup guide at https://api.agentweb.pro/api/meta-toolkit/skill.md. Send me each link I need to open, register the MCP server yourself, then call zoma_status to confirm I'm set up.
 
-You'll approve a sign-in link, connect your Meta ad account, and (only if you want to make changes) add a card. Nothing is charged at that step.
+You'll approve a sign-in link and connect your Meta ad account. Reads, drafts and paused ads need no card; making an ad live needs the Zoma plan.
 
 ### Claude (claude.ai and Claude Desktop)
 
@@ -59,9 +59,9 @@ The first connection opens the Zoma login in your browser.
 
 ### ChatGPT
 
-1. Go to **Settings → Apps & Connectors → Advanced** and turn on developer mode (needed for custom connectors).
-2. **Create** a connector named `Zoma` with the URL `https://api.agentweb.pro/api/meta-toolkit/mcp` and OAuth authentication.
-3. Sign in to Zoma when prompted, then enable Zoma in a chat.
+1. In ChatGPT on the web, open [Plugins](https://chatgpt.com/plugins), select **+** then **Add custom MCP server**.
+2. Paste `https://api.agentweb.pro/api/meta-toolkit/mcp` as the server URL, choose **OAuth**, and select **Create as a plugin**. In a company workspace an admin may need to allow it.
+3. Sign in to Zoma when prompted.
 4. Ask: "Use Zoma to call zoma_status."
 
 ### Codex
@@ -147,7 +147,7 @@ These are the questions buyers ask. Each one works as-is once Zoma is connected.
 
 ## Pricing
 
-Reads and drafts need no card. Going live starts a $1 7-day trial, then $50/month with 5,000 calls included, then $0.01 per call. See [docs.agentweb.pro/zoma#pricing](https://docs.agentweb.pro/zoma#pricing).
+Reads and drafts need no card. Going live starts a $1 7-day trial, then $50/month with 5,000 calls included, then $0.01 per call. See [zomamcp.com/docs#pricing](https://www.zomamcp.com/docs#pricing).
 
 ## About
 
