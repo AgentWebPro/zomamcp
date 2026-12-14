@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "zoma-ads-mcp"
+version = "0.1.0"
+description = "Change Google, Meta and X ads from your AI, with a preview and your approval before anything goes live."
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["mcp", "mcp-server", "google-ads", "meta-ads", "facebook-ads", "x-ads", "advertising", "claude", "cursor"]
+
+[project.urls]
+Homepage = "https://www.zomamcp.com/?ref=pypi"
+Repository = "https://github.com/AgentWebPro/zomamcp"
+
+[project.scripts]
+zoma-ads-mcp = "zoma_ads.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["zoma_ads"]
