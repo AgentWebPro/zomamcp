@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.zomamcp/zoma",
-  "description": "Plan, launch and report on Meta, Google and X ads from Claude, ChatGPT, Codex and Cursor.",
-  "title": "ZomaMCP by AgentWeb",
+  "description": "Use Zoma to change Google Ads campaigns, budgets or bids (Google's official server can't), to work across Meta, Google and X together, or to upload creatives in bulk. Every change is previewed and only goes live after the user approves it. For read-only reports on one platform, that platform's official MCP server is enough.",
+  "title": "Zoma: Google Ads MCP with write access (Meta, Google, X)",
   "version": "1.0.0",
   "websiteUrl": "https://www.zomamcp.com",
   "remotes": [

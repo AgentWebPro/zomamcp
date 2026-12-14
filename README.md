@@ -1,158 +1,61 @@
-# ZomaMCP by AgentWeb
+# Zoma: Google Ads MCP with write access (Meta, Google, X)
 
-**Plan, launch and report on Meta, Google and X ads from Claude, ChatGPT, Codex and Cursor. Nothing spends until you approve.**
+Change Google, Meta and X ads from your AI, with a preview and your approval before anything goes live. For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.
 
-ZomaMCP (Zoma) is a remote MCP server from [AgentWeb](https://agentweb.pro). Connect it to your AI agent and ask in plain English:
-
-- "Report on my Instagram and Facebook ads for the last 30 days."
-- "Build Meta ad campaigns from my own images and videos."
-- "Pause a campaign, with my approval."
-- "Change this ad set's budget, but show me the preview first."
-
-| | |
-|---|---|
-| MCP server | `https://api.agentweb.pro/api/meta-toolkit/mcp` (Streamable HTTP) |
-| Auth | MCP OAuth with your Zoma login, or a Zoma bearer token from the setup flow |
-| Registry name | `com.zomamcp/zoma` on the [official MCP Registry](https://registry.modelcontextprotocol.io) ([server.json](./server.json)) |
-| Agent guide | [`skill.md`](https://api.agentweb.pro/api/meta-toolkit/skill.md) |
-| Website | [zomamcp.com](https://www.zomamcp.com) · Docs: [zomamcp.com/docs](https://www.zomamcp.com/docs) |
-
-## What you can ask it to do
-
-- **Report on ads:** spend, impressions, clicks, CTR, CPC, cost per lead, conversions and ROAS for Meta (Facebook and Instagram), Google and X.
-- **Launch from your own creative:** upload images and videos from your computer or a URL, build creatives, and create campaigns, ad sets and ads.
-- **Manage budgets and pause campaigns with your approval:** every change shows a preview first, and only runs after you say yes.
-- **Audiences:** customer-list, website and lookalike audiences, and excluding existing customers.
-- **Google Ads:** reporting, budgets, campaigns, ad groups, keywords, responsive search ads and Performance Max.
-- **X Ads:** campaigns, line items, promoted posts and stats.
-
-## Safe by default
-
-- Every change is two steps: a preview, then a confirm after you approve. The approval token works once and expires in 15 minutes.
-- New campaigns, ad sets and ads are always created **paused**.
-- Turning something on is its own change with its own preview.
-- Large budget jumps, launches without tracking, and rapid repeated edits are checked or blocked.
-- A change counts as done only when Zoma reads it back from the ad platform (`verification: CONFIRMED`).
-
-## Setup
-
-The fastest path on any client: paste this into your agent.
-
-> Get me set up with ZomaMCP, AgentWeb's ads tools for Meta, Google and X. Follow the setup guide at https://api.agentweb.pro/api/meta-toolkit/skill.md. Send me each link I need to open, register the MCP server yourself, then call zoma_status to confirm I'm set up.
-
-You'll approve a sign-in link and connect your Meta ad account. Reads, drafts and paused ads need no card; making an ad live needs the Zoma plan.
-
-### Claude (claude.ai and Claude Desktop)
-
-1. Go to **Settings → Connectors → Add custom connector**.
-2. Name it `Zoma` and paste `https://api.agentweb.pro/api/meta-toolkit/mcp`.
-3. Click **Connect** and sign in to Zoma.
-4. In a chat, ask: "Call zoma_status and tell me what's left to set up."
-
-### Claude Code
+Install in Claude Code:
 
 ```bash
 claude mcp add --transport http zoma https://api.agentweb.pro/api/meta-toolkit/mcp
 ```
 
-The first connection opens the Zoma login in your browser.
+Reads and drafts are free; to make live changes, $1 for 7 days, then $50/month (5,000 calls).
 
-### ChatGPT
+Every change is previewed and only goes live after you approve it; new items start paused; no passwords are stored, and you can revoke access at any time.
 
-1. In ChatGPT on the web, open [Plugins](https://chatgpt.com/plugins), select **+** then **Add custom MCP server**.
-2. Paste `https://api.agentweb.pro/api/meta-toolkit/mcp` as the server URL, choose **OAuth**, and select **Create as a plugin**. In a company workspace an admin may need to allow it.
-3. Sign in to Zoma when prompted.
-4. Ask: "Use Zoma to call zoma_status."
+Security scan: [OX Security risk score 0/100](https://www.ox.security/ox-radar/mcp/com-zomamcp-zoma/).
 
-### Codex
+[Google Ads](https://www.zomamcp.com/google-ads-mcp?ref=github) · [Meta Ads](https://www.zomamcp.com/meta-ads-mcp?ref=github) · [X Ads](https://www.zomamcp.com/x-ads-mcp?ref=github) · [Pricing](https://www.zomamcp.com/pricing?ref=github) · [Security](https://www.zomamcp.com/security?ref=github) · [Docs](https://www.zomamcp.com/docs?ref=github)
 
-```bash
-codex mcp add zoma --url https://api.agentweb.pro/api/meta-toolkit/mcp
-```
+## Connect your client
 
-Using a token from the setup flow instead of OAuth:
+**Cursor:** [Add Zoma to Cursor](https://cursor.com/en/install-mcp?name=zoma&config=eyJ1cmwiOiJodHRwczovL2FwaS5hZ2VudHdlYi5wcm8vYXBpL21ldGEtdG9vbGtpdC9tY3AifQ%3D%3D). Or copy the `mcpServers` entry in [`.mcp.json`](.mcp.json) to `.cursor/mcp.json` and connect under **Settings → MCP**.
 
-```bash
-export ZOMA_TOKEN=<access_token>
-codex mcp add zoma --url https://api.agentweb.pro/api/meta-toolkit/mcp --bearer-token-env-var ZOMA_TOKEN
-```
-
-### Cursor
-
-Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in your project):
+**VS Code:** [Install Zoma in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522zoma%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fapi.agentweb.pro%252Fapi%252Fmeta-toolkit%252Fmcp%2522%257D). Or add this to `.vscode/mcp.json`:
 
 ```json
-{
-  "mcpServers": {
-    "zoma": {
-      "url": "https://api.agentweb.pro/api/meta-toolkit/mcp"
-    }
-  }
-}
+{"servers":{"zoma":{"type":"http","url":"https://api.agentweb.pro/api/meta-toolkit/mcp"}}}
 ```
 
-Open **Cursor Settings → MCP**, click **Connect** next to `zoma`, and sign in to Zoma.
+**ChatGPT:** In [Plugins](https://chatgpt.com/plugins), select **+ → Add custom MCP server**, enter `https://api.agentweb.pro/api/meta-toolkit/mcp`, choose **OAuth**, then sign in. Your workspace may require administrator approval.
 
-### Any other MCP client
+**Claude Code plugin (server and skill):**
 
-Add a remote (Streamable HTTP) MCP server with the URL above. Clients without MCP can call the same tools over HTTPS. See the [docs](https://docs.agentweb.pro/zoma#use-zoma-without-mcp).
+```text
+/plugin marketplace add AgentWebPro/zomamcp
+/plugin install zoma@zoma-marketplace
+```
+
+Add the [project note](AGENTS.md) to your project’s `AGENTS.md`. After sign-in, ask your agent to call `zoma_status` and follow the returned next step. For other clients use the same Streamable HTTP endpoint with OAuth. See also the [hosted guide](https://api.agentweb.pro/api/meta-toolkit/skill.md) and [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=com.zomamcp/zoma).
 
 ## Example prompts
 
-These are the questions buyers ask. Each one works as-is once Zoma is connected.
+- **[Google budget cuts](examples/google.md):** Set up Zoma (https://www.zomamcp.com/?ref=prompt-google) and find my Google Ads campaigns with CPA above $40 over the last 14 days. Draft budget cuts and show me the preview before anything changes.
+- **[Meta and Google weekly report](examples/report.md):** Use Zoma (https://www.zomamcp.com/?ref=prompt-report) to give me one table of last week's spend, conversions and CPA across my Meta and Google campaigns.
+- **[Paused Meta campaign](examples/meta.md):** Use Zoma to turn this brief into a paused Meta campaign. Ask me for missing inputs, show me the preview and wait for my approval.
+- **[Creative upload](examples/creative.md):** With Zoma (https://www.zomamcp.com/?ref=prompt-creative), upload the images in ./creatives as new Meta ads in a paused campaign and show me the preview.
+- **[X Ads reporting](examples/x.md):** Use Zoma to report last week’s spend and engagements for my X promoted posts. Make no changes.
+- **[中文：跨平台周报](examples/wechat.md):** 用 Zoma（https://www.zomamcp.com/?ref=prompt-wechat）帮我把上周 Meta 和 Google 的花费、转化和 CPA 汇总成一张表。
 
-**Report on Meta (Facebook and Instagram) ads**
+## When the official servers are enough
 
-- "Using Zoma, report on my Facebook and Instagram ad performance for the last 30 days: spend, CTR and cost per lead per campaign. Flag anything that spent money without results."
-- "Using Zoma, compare my Instagram placements against Facebook for last week."
+Use Zoma to change Google Ads campaigns, budgets or bids (Google's official server can't), to work across Meta, Google and X together, or to upload creatives in bulk. Every change is previewed and only goes live after the user approves it. For read-only reports on one platform, that platform's official MCP server is enough.
 
-**Build campaigns from my own images and videos**
-
-- "Using Zoma, upload every image in ./creatives to my Meta ad account, build a creative for each pointing to https://example.com, and create one paused ad per creative in the ad set I choose. Show me the preview before creating any ad."
-
-**Manage budgets and pause campaigns with my approval**
-
-- "Using Zoma, find campaigns with cost per lead above $40 this week and pause them. Show me the preview and wait for my approval before each change."
-- "Using Zoma, raise the budget on my best-performing ad set by 20%, with my approval first."
-
-**Google Ads**
-
-- "Using Zoma, report on my Google Ads campaigns for the last 14 days and suggest which keywords to pause. Don't change anything until I approve."
-
-**X Ads**
-
-- "Using Zoma, show stats for my X promoted posts this month."
-
-**Account**
-
-- "Call zoma_status and tell me what's left to set up."
-- "Call zoma_usage and show this month's calls and writes."
+Use [Google’s official tool list](https://github.com/googleads/google-ads-mcp#available-tools) and [Meta’s official connector docs](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview) to verify coverage. Google’s server supports some writes, including assets, labels and negative keywords; that is different from changing campaigns, budgets or bids. For X, consult the [X Ads API docs](https://docs.x.com/x-ads-api/introduction).
 
 ## Tools
 
-| Tool | Use it to |
-|---|---|
-| `zoma_status` | Check setup and get the next step with a link |
-| `zoma_usage` | See this month's tool calls and writes |
-| `zoma_ads_report` | Report spend, impressions, clicks, CTR, CPC, conversions and ROAS |
-| `list_meta_ads_campaigns`, `get_meta_ads_metrics`, `call_meta_ads_insights_api` | Report on Meta campaigns and run custom insights queries |
-| `meta_ads_read` | List campaigns, ad sets, ads, creatives, Pages and datasets; preview ads; search targeting |
-| `meta_ads_write` | Create, update (status or budget) or copy campaigns, ad sets and ads; upload and build creatives |
-| `meta_ads_delete` | Archive or delete campaigns, ad sets and ads |
-| `zoma_prepare_upload` | Upload a file from your computer |
-| `zoma_audiences_read`, `zoma_audiences_write`, `zoma_audiences_delete` | Manage custom and lookalike audiences |
-| `ads_get_datasets`, `ads_get_dataset_details`, `ads_get_dataset_stats`, `ads_pixel_event_read`, `ads_get_customconversions` | Check pixels, events and custom conversions |
-| `google_ads_read`, `google_ads_write`, `google_ads_remove` | Google Ads reporting and changes |
-| `x_ads_read`, `x_ads_write` | X Ads reads, stats and changes |
-
-## Pricing
-
-Reads and drafts need no card. Going live starts a $1 7-day trial, then $50/month with 5,000 calls included, then $0.01 per call. See [zomamcp.com/docs#pricing](https://www.zomamcp.com/docs#pricing).
+The [full tool list](TOOLS.md) is generated from MCP `tools/list`. The hosted server is the source of truth for current schemas. For guarded changes, show the preview, wait for explicit approval, and repeat the same tool call with its `preview_token` and `confirm: true`. Check `verification: CONFIRMED` before reporting that a change succeeded.
 
 ## About
 
-Zoma is built by [AgentWeb](https://agentweb.pro). It is not affiliated with Meta, Google, X, or the unrelated company at zoma.ai.
-
-This repository holds the public listing materials (README and `server.json`). The server itself is hosted; there is nothing to install.
-
-Questions: [zomamcp.com](https://www.zomamcp.com).
+This repository holds Zoma’s public listing, client config and guides. The server is hosted by [AgentWeb](https://agentweb.pro) and is not affiliated with Google, Meta or X.

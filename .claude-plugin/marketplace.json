@@ -1,0 +1,13 @@
+{
+  "name": "zoma-marketplace",
+  "owner": {
+    "name": "AgentWeb"
+  },
+  "plugins": [
+    {
+      "name": "zoma",
+      "source": "./",
+      "description": "Change Google, Meta and X ads from your AI, with a preview and your approval before anything goes live."
+    }
+  ]
+}

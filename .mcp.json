@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "zoma": {
+      "type": "http",
+      "url": "https://api.agentweb.pro/api/meta-toolkit/mcp"
+    }
+  }
+}
