@@ -1,4 +1,7 @@
 {
   "name": "zoma",
+  "version": "1.0.0",
+  "author": { "name": "AgentWeb" },
+  "privacyPolicyUrl": "https://www.zomamcp.com/privacy",
   "description": "Change Google, Meta and X ads from your AI, with a preview and your approval before anything goes live."
 }
