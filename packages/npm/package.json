@@ -1,0 +1,35 @@
+{
+  "name": "zoma-ads-mcp",
+  "version": "0.1.0",
+  "description": "Change Google, Meta and X ads from your AI, with a preview and your approval before anything goes live.",
+  "type": "module",
+  "bin": {
+    "zoma-ads-mcp": "./cli.js"
+  },
+  "exports": "./sdk.js",
+  "files": [
+    "cli.js",
+    "sdk.js",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "homepage": "https://www.zomamcp.com/?ref=npm",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AgentWebPro/zomamcp.git",
+    "directory": "packages/npm"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "google-ads",
+    "meta-ads",
+    "facebook-ads",
+    "x-ads",
+    "advertising",
+    "claude",
+    "cursor"
+  ]
+}
