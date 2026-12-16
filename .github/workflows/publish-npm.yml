@@ -1,0 +1,17 @@
+# Prepares the npm release. Nothing is public until a person approves it on npmjs.com.
+# Needs one secret, NPM_TOKEN: a granular token with "Read and write (stage only)".
+name: Publish to npm
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: packages/npm } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - run: node --test
+      - run: npx -y npm@12 stage publish --access public
+        env: { NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}" }
+      - run: echo "Approve it at https://www.npmjs.com under your account's staged packages." >> "$GITHUB_STEP_SUMMARY"

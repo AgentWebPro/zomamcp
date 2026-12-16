@@ -1,0 +1,18 @@
+# Publishes the Python package. No key needed: PyPI trusts this file once the client approves it there.
+name: Publish to PyPI
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m unittest tests/test_zoma.py
+        working-directory: packages/pypi
+      - run: pip install build && python -m build packages/pypi
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with: { packages-dir: packages/pypi/dist }

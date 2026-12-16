@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "zoma-ads-mcp"
+version = "1.0.0"
+description = "Zoma: Google Ads MCP with write access (Meta, Google, X). Preview and approve every change."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "AgentWeb, Inc.", email = "support@agentweb.pro" }]
+keywords = ["mcp", "google-ads", "meta-ads", "facebook-ads", "x-ads", "claude", "chatgpt", "cursor", "ai-agents"]
+
+[project.urls]
+Homepage = "https://www.zomamcp.com"
+Documentation = "https://docs.agentweb.pro/zoma"
+Source = "https://github.com/AgentWebPro/zomamcp"
+
+[project.scripts]
+zoma-ads-mcp = "zoma_ads_mcp.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/zoma_ads_mcp"]

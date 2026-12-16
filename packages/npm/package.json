@@ -1,0 +1,16 @@
+{
+  "name": "zoma-ads-mcp",
+  "version": "1.0.0",
+  "description": "Zoma: Google Ads MCP with write access (Meta, Google, X). Preview and approve every change.",
+  "mcpName": "com.zomamcp/zoma",
+  "type": "module",
+  "bin": { "zoma-ads-mcp": "bin/zoma.mjs" },
+  "exports": { ".": "./lib/client.mjs" },
+  "files": ["bin", "lib", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" },
+  "keywords": ["mcp", "mcp-server", "google-ads", "meta-ads", "facebook-ads", "x-ads", "ads", "claude", "chatgpt", "cursor", "codex", "ai-agents"],
+  "homepage": "https://www.zomamcp.com",
+  "repository": { "type": "git", "url": "git+https://github.com/AgentWebPro/zomamcp.git" },
+  "license": "MIT"
+}
