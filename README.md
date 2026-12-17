@@ -1,6 +1,6 @@
-# Zoma: Google Ads MCP with write access (Meta, Google, X)
+# Zoma MCP: Google, LinkedIn, Meta and X Ads
 
-Change Google, Meta and X ads from your AI, with a preview and your approval before anything goes live. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change is previewed and only goes live after you approve it; new items start paused; no passwords are stored, and you can revoke access at any time.
+Manage Google, Meta and X Ads from your AI, plus LinkedIn Ads in Claude Code, Codex, Cursor and VS Code, with a preview and your approval before anything goes live. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change is previewed and only goes live after you approve it; new items start paused; no passwords are stored, and you can revoke access at any time.
 
 ```bash
 npx zoma-ads-mcp init
@@ -33,7 +33,8 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 - **Launch from your own creative:** upload images and videos from your computer or a URL, build creatives, and create campaigns, ad sets and ads.
 - **Manage budgets and pause campaigns with your approval:** every change shows a preview first, and only runs after you say yes.
 - **Audiences:** customer-list, website and lookalike audiences, and excluding existing customers.
-- **Google Ads:** reporting, budgets, campaigns, ad groups, keywords, responsive search ads and Performance Max.
+- **LinkedIn Ads:** Report on performance and draft campaign groups, campaigns and ads. Activation requires separate approval. LinkedIn is not yet available in ChatGPT or the Claude app.
+- **Google Ads:** New campaigns and ad groups start paused. Preview and approve activation separately. Supported tasks include reporting, budgets, campaigns, ad groups, keywords, responsive search ads and Performance Max.
 - **X Ads:** campaigns, line items, promoted posts and stats.
 
 ## Safe by default
@@ -148,6 +149,10 @@ These are the questions buyers ask. Each one works as-is once Zoma is connected.
 - "Using Zoma, find campaigns with cost per lead above $40 this week and pause them. Show me the preview and wait for my approval before each change."
 - "Using Zoma, raise the budget on my best-performing ad set by 20%, with my approval first."
 
+**LinkedIn Ads**
+
+- "Show last week’s LinkedIn campaign spend and clicks. Preview a new campaign as a draft. Do not activate it."
+
 **Google Ads**
 
 - "Using Zoma, report on my Google Ads campaigns for the last 14 days and suggest which keywords to pause. Don't change anything until I approve."
@@ -175,6 +180,7 @@ These are the questions buyers ask. Each one works as-is once Zoma is connected.
 | `zoma_prepare_upload` | Upload a file from your computer |
 | `zoma_audiences_read`, `zoma_audiences_write`, `zoma_audiences_delete` | Manage custom and lookalike audiences |
 | `ads_get_datasets`, `ads_get_dataset_details`, `ads_get_dataset_stats`, `ads_pixel_event_read`, `ads_get_customconversions` | Check pixels, events and custom conversions |
+| `linkedin_ads_read`, `linkedin_ads_write` | LinkedIn Ads analytics and campaign changes in supported editors |
 | `google_ads_read`, `google_ads_write`, `google_ads_remove` | Google Ads reporting and changes |
 | `x_ads_read`, `x_ads_write` | X Ads reads, stats and changes |
 
@@ -184,12 +190,12 @@ Reads and drafts are free; to make live changes, $1 for 7 days, then $50/month (
 
 ## More
 
-[Google Ads](https://www.zomamcp.com/google-ads-mcp) | [Meta Ads](https://www.zomamcp.com/meta-ads-mcp) | [X Ads](https://www.zomamcp.com/x-ads-mcp) | [Compare](https://www.zomamcp.com/blog/ads-mcp-servers-compared) | [FAQ](https://www.zomamcp.com/faq) | [Pricing](https://www.zomamcp.com/pricing) | [Security](https://www.zomamcp.com/security) | [Docs](https://docs.agentweb.pro/zoma)
+[LinkedIn Ads](https://www.zomamcp.com/linkedin-ads-mcp) | [Google Ads](https://www.zomamcp.com/google-ads-mcp) | [Meta Ads](https://www.zomamcp.com/meta-ads-mcp) | [X Ads](https://www.zomamcp.com/x-ads-mcp) | [Compare](https://www.zomamcp.com/blog/ads-mcp-servers-compared) | [FAQ](https://www.zomamcp.com/faq) | [Pricing](https://www.zomamcp.com/pricing) | [Security](https://www.zomamcp.com/security) | [Docs](https://docs.agentweb.pro/zoma)
 
 
 ## About
 
-Zoma is built by [AgentWeb](https://agentweb.pro). It is not affiliated with Meta, Google, X, or the unrelated company at zoma.ai.
+Zoma is built by [AgentWeb](https://agentweb.pro). It is not affiliated with Meta, Google, LinkedIn, X, or the unrelated company at zoma.ai.
 
 This repository holds the public materials and the `zoma-ads-mcp` packages. The server itself is hosted.
 
