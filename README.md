@@ -1,6 +1,6 @@
 # Zoma MCP: Google, LinkedIn, Meta and X Ads
 
-Manage Google, Meta and X Ads from your AI, plus LinkedIn Ads in Claude Code, Codex, Cursor and VS Code, with a preview before any change to ads that can spend. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change to ads that can spend is previewed first and only goes live after you approve it; creative and asset uploads run in one call with no preview; new items start paused; no passwords are stored, and you can revoke access at any time.
+Manage Google, Meta and X Ads from your AI, plus LinkedIn Ads in Claude Code, Codex, Cursor and VS Code, with a preview before any change to ads that can spend. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change to ads that can spend is previewed first, and the agent is told to wait for your approval before confirming; creative and asset uploads run in one call with no preview; new items start paused; no passwords are stored, and you can revoke access at any time.
 
 Connect Zoma to your AI app with the steps under [Setup](#setup). Then ask your agent: **"Using Zoma, how are my ads doing?"**
 
