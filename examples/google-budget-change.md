@@ -3,7 +3,8 @@
 **Say:** "Using Zoma, raise the budget of my best Google Ads campaign by 10%. Show me the preview and wait for my approval."
 
 1. Your agent finds the best campaign and the budget it uses in one `call_google_ads_reporting_api` query (mode `raw`), so it can't pick a budget with a similar name:
-   `SELECT campaign.name, campaign.campaign_budget, metrics.conversions, metrics.cost_micros FROM campaign WHERE segments.date DURING LAST_30_DAYS`
+   `SELECT campaign.name, campaign.campaign_budget, campaign_budget.amount_micros, metrics.conversions, metrics.cost_micros FROM campaign WHERE segments.date DURING LAST_30_DAYS`
+   `campaign_budget.amount_micros` is the current daily budget: divide by 1,000,000 (50000000 is 50.00), then add 10%.
 2. It calls `google_ads_write` without `confirm`:
 
 ```json

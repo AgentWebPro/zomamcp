@@ -1,6 +1,6 @@
 # Zoma MCP: Google, LinkedIn, Meta and X Ads
 
-Manage Google, Meta and X Ads from your AI, plus LinkedIn Ads in Claude Code, Codex, Cursor and VS Code, with a preview and your approval before anything goes live. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change to ads that can spend is previewed first and only goes live after you approve it; creative and asset uploads run in one call with no preview; new items start paused; no passwords are stored, and you can revoke access at any time.
+Manage Google, Meta and X Ads from your AI, plus LinkedIn Ads in Claude Code, Codex, Cursor and VS Code, with a preview before any change to ads that can spend. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change to ads that can spend is previewed first and only goes live after you approve it; creative and asset uploads run in one call with no preview; new items start paused; no passwords are stored, and you can revoke access at any time.
 
 Connect Zoma to your AI app with the steps under [Setup](#setup). Then ask your agent: **"Using Zoma, how are my ads doing?"**
 
@@ -27,7 +27,7 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 
 - **Report on ads:** spend, impressions, clicks, CTR, CPC, cost per lead, conversions and ROAS for Meta (Facebook and Instagram), Google and X.
 - **Launch from your own creative:** upload images and videos from your computer or a URL, build creatives, and create campaigns, ad sets and ads.
-- **Manage budgets and pause campaigns with your approval:** every change that can spend shows a preview first, and only runs after you say yes.
+- **Manage budgets and pause campaigns with your approval:** every change to ads that can spend is previewed first, and the agent is told to wait for your approval before confirming.
 - **Audiences:** customer-list, website and lookalike audiences, and excluding existing customers.
 - **LinkedIn Ads:** Report on performance and draft campaign groups, campaigns and ads. Activation requires separate approval. LinkedIn is not yet available in ChatGPT or the Claude app.
 - **Google Ads:** New campaigns and ad groups start paused. Preview and approve activation separately. Supported tasks include reporting, budgets, campaigns, ad groups, keywords, responsive search ads and Performance Max.
@@ -35,7 +35,8 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 
 ## Safe by default
 
-- Every change to ads that can spend is two steps: a preview, then a confirm after you approve. The approval token works once and expires in 15 minutes.
+- Every change to ads that can spend is two steps: a preview, then a confirm. The agent is told to wait for your approval before confirming. The preview token works once and expires in 15 minutes.
+- The approval step is an instruction to the agent plus the tool approval in your AI app. Zoma does not ask you separately, so keep tool approval switched on in your AI app if you want to see each change yourself.
 - Media uploads and building creatives run in one call with no preview. They can't spend on their own.
 - New campaigns, ad sets and ads are always created **paused**.
 - Turning something on is its own change with its own preview.
