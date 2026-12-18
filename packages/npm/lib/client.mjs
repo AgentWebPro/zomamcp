@@ -84,15 +84,27 @@ export class SignIn {
   }
   // Returns { done, step, link?, message?, question?, options? }.
   // link is only set when the server sent one for this step: the first link stops working once it is approved.
-  // answer is the user's reply to a question from the previous poll.
+  // answer is the user's reply to the ads_experience question. It is sent only while that question is the pending step.
   async poll(answer) {
-    const { json } = await post(`${this.api}/api/zoma/setup/poll`, { device_code: this.flow.device_code, ...(answer ? { ads_experience: answer } : {}) });
+    if (this.flow.last?.step !== "ads_experience") answer = undefined;
+    const ask = () => post(`${this.api}/api/zoma/setup/poll`, { device_code: this.flow.device_code, ...(answer ? { ads_experience: answer } : {}) });
+    let { json } = await ask();
+    if (json.error === "slow_down" && answer) { // asked too soon: wait once and send the answer again rather than drop it
+      await new Promise(r => setTimeout(r, Math.min(json.interval || 10, 15) * 1000));
+      ({ json } = await ask());
+    }
     const state = json.next_step || json.status || json.error;
     if (json.access_token) { saveToken(json.access_token, this.api); this.flow = null; return { done: true, step: "complete" } }
     if (["expired_token", "access_denied", "invalid_grant"].includes(json.error)) { this.flow = null; return { done: false, step: json.error } }
     if (json.next_step === "not_interested") { this.flow = null; return { done: false, step: state, message: json.message } }
-    if (json.error === "slow_down") { this.flow.wait = (json.interval || 10) * 1000; return this.flow.last || { done: false, step: "sign_in" } }
-    if (json.error === "invalid_request" && answer && this.flow.last?.question) return { ...this.flow.last, message: "That answer isn't one of the options." };
+    const last = this.flow.last || { done: false, step: "sign_in" };
+    if (json.error === "slow_down") {
+      this.flow.wait = (json.interval || 10) * 1000;
+      return answer ? { ...last, message: "The answer was not sent because Zoma asked to wait. Send it again in a few seconds." } : last;
+    }
+    if (json.error === "invalid_request" && answer) return { ...last, message: "That answer isn't one of the options." };
+    // Any other error (429, 500, a refused request) is not a setup step: keep showing the step we were on.
+    if (json.error && !json.next_step) return last;
     const options = Array.isArray(json.options) ? json.options.map(o => (o && typeof o === "object" ? { value: String(o.value ?? o.label), label: String(o.label ?? o.value) } : { value: String(o), label: String(o) })) : undefined;
     return this.flow.last = { done: false, step: state, link: typeof json.link === "string" ? json.link : undefined, message: json.question ? undefined : json.message || json.note, question: json.question, options };
   }
@@ -106,7 +118,8 @@ export function describeStep(p, flow, how = "agent") {
   if (p.question) {
     const options = (p.options || []).map(o => (o.value === o.label ? o.value : `${o.value} (${o.label})`)).join("; ");
     return [p.message, `Zoma setup needs one answer from the user.\n${p.question}`, options && `Options: ${options}`,
-      how === "agent" && "Ask the user, then call the same tool again with the extra argument zoma_setup_answer set to the option they chose (the first word of the option)."].filter(Boolean).join("\n");
+      how !== "agent" ? "" : p.step === "ads_experience" ? "Ask the user, then call zoma_status with ads_experience set to the option they chose (the first word of the option)."
+        : "They can answer it in the browser page that opened when they approved."].filter(Boolean).join("\n");
   }
   const lead = p.step === "connect_meta" ? "The user is signed in. Next they connect their Meta ad account"
     : p.step === "add_payment" ? "Last step: the user adds a payment method (nothing is charged now)"
@@ -127,10 +140,11 @@ export function findPreviewToken(v) {
 }
 // True only when the response's own overall verdict is verification: CONFIRMED.
 // A confirmed part inside a failed or partial result does not count, and neither does the word in a message.
-// Accepts what confirm() returns ({ result }), the bare result, or an MCP tool result whose text is that JSON.
+// Accepts what confirm() returns ({ result }), the bare result, or an MCP tool result whose first text item is that JSON
+// (the hosted server adds a second item with the next step).
 export function isConfirmed(v) {
   let r = v && typeof v === "object" && v.result && typeof v.result === "object" ? v.result : v;
-  if (r && typeof r === "object" && r.verification === undefined && Array.isArray(r.content) && r.content.length === 1 && typeof r.content[0]?.text === "string") {
+  if (r && typeof r === "object" && r.verification === undefined && Array.isArray(r.content) && typeof r.content[0]?.text === "string") {
     try { r = JSON.parse(r.content[0].text) } catch { return false }
   }
   return !!r && typeof r === "object" && !Array.isArray(r) && r.verification === "CONFIRMED";

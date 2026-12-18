@@ -85,14 +85,9 @@ export function createBridge({ ref = process.env.ZOMA_REF || "npm", api = API, s
       if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
       if (id === undefined) return null;
       const calling = method === "tools/call";
-      // zoma_setup_answer is the user's reply to a setup question. It is for sign-in only and is never sent to a tool.
-      let setupAnswer;
+      // zoma_status declares ads_experience for the setup question, so during sign-in that argument is the answer.
       const given = msg.params?.arguments;
-      if (calling && given && typeof given === "object" && "zoma_setup_answer" in given) {
-        const { zoma_setup_answer, ...others } = given;
-        if (typeof zoma_setup_answer === "string") setupAnswer = zoma_setup_answer;
-        msg = { ...msg, params: { ...msg.params, arguments: others } };
-      }
+      const setupAnswer = calling && msg.params?.name === "zoma_status" && typeof given?.ads_experience === "string" ? given.ads_experience : undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         let source;
         try { ({ token, source } = tokenFor(api)) } catch (e) { return calling ? say(id, e.message) : fail(id, e.message) }

@@ -18,6 +18,10 @@ export async function mock() {
     if (u.pathname === "/api/zoma/setup") { s.setups++; s.ref = u.searchParams.get("ref"); return send(200, { device_code: "dc", user_code: "ABCD-1234", verification_uri: "https://z/a", verification_uri_complete: "https://z/a?c=ABCD-1234", interval: 0.01, expires_in: 600 }) }
     if (u.pathname === "/api/zoma/setup/poll") {
       s.polls++;
+      if (s.mode === "pollbusy") return send(429, { error: "Too many requests." });
+      if (s.mode === "slow" && body.ads_experience && !s.slowed) { s.slowed = 1; return send(400, { error: "slow_down", interval: 0.01 }) }
+      if (s.mode === "slower" && body.ads_experience) return send(400, { error: "slow_down", interval: 0.01 });
+      if (s.approved === "relink") return s.polls < 5 ? send(200, { next_step: "connect_meta", link: `https://z/meta?n=${s.polls}` }) : send(200, { next_step: "complete", access_token: "good" });
       if (s.approved === "meta") return send(200, { next_step: "connect_meta", link: "https://z/meta" });
       if (s.approved === "ask") {
         // Like the hosted service: no link for this step, and the answer comes back on the next poll.

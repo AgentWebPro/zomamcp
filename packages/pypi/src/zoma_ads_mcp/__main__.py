@@ -28,8 +28,8 @@ def connect():
             print("The saved sign-in no longer works. Signing in again.")
     s = SignIn(os.environ.get("ZOMA_REF", "pypi_connect"))
     f = s.start()
-    told, answer = describe_step({}, f, "terminal"), None
-    print(told, flush=True)
+    told, answer = "sign_in||", None
+    print(describe_step({}, f, "terminal"), flush=True)
     while True:
         time.sleep(s.flow["wait"])
         p, answer = s.poll(answer), None
@@ -37,13 +37,15 @@ def connect():
             return print("Connected.")
         if not s.flow:
             raise ZomaError(p.get("message") or f"Sign-in stopped ({p['step']}). Run connect again.")
-        note = describe_step(p, f, "terminal")
-        if note != told:
-            told = note
-            print(note, flush=True)
-            if p.get("question") and not sys.stdin.isatty():
+        # Print a step once. Its link is new on every poll, so compare the step and not the text.
+        now = f"{p['step']}|{p.get('question') or ''}|{p.get('message') or ''}"
+        can_answer = p["step"] == "ads_experience" and sys.stdin.isatty()
+        if now != told:
+            told = now
+            print(describe_step(p, f, "terminal"), flush=True)
+            if p.get("question") and not can_answer:
                 print("Answer it in the browser page that opened when you approved.", flush=True)
-        if p.get("question") and sys.stdin.isatty():
+        if can_answer:
             answer = input("Type the first word of your option: ").strip() or None
 
 
@@ -82,7 +84,7 @@ def main():
         else:
             print(HELP)
             sys.exit(0 if a[0] in ("help", "-h", "--help") else 1)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):
         sys.exit("Stopped.")
     except (ZomaError, ValueError, OSError) as e:
         sys.exit(str(e))

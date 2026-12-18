@@ -115,15 +115,12 @@ class Bridge:
             if "id" not in msg:
                 return None
             calling = method == "tools/call"
-            # zoma_setup_answer is the user's reply to a setup question. It is for sign-in only and is never sent to a tool.
+            # zoma_status declares ads_experience for the setup question, so during sign-in that argument is the answer.
             setup_answer = None
             params = msg.get("params")
             given = params.get("arguments") if isinstance(params, dict) else None
-            if calling and isinstance(given, dict) and "zoma_setup_answer" in given:
-                others = {k: v for k, v in given.items() if k != "zoma_setup_answer"}
-                if isinstance(given["zoma_setup_answer"], str):
-                    setup_answer = given["zoma_setup_answer"]
-                msg = {**msg, "params": {**params, "arguments": others}}
+            if calling and isinstance(given, dict) and params.get("name") == "zoma_status" and isinstance(given.get("ads_experience"), str):
+                setup_answer = given["ads_experience"]
             for _ in range(2):
                 try:
                     token, source = token_for(self.api)

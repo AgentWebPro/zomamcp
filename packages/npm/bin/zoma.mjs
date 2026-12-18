@@ -32,20 +32,22 @@ async function connect() {
     }
   }
   const s = new SignIn({ ref: process.env.ZOMA_REF || "npm_connect" }), f = await s.start();
-  let told = describeStep({}, f, "terminal"), answer;
-  console.log(told);
+  let told = "sign_in||", answer;
+  console.log(describeStep({}, f, "terminal"));
   for (;;) {
     await new Promise(r => setTimeout(r, s.flow.wait));
     const p = await s.poll(answer);
     answer = undefined;
     if (p.done) return console.log("Connected.");
     if (!s.flow) throw new Error(p.message || `Sign-in stopped (${p.step}). Run connect again.`);
-    const note = describeStep(p, f, "terminal");
-    if (note !== told) {
-      console.log(told = note);
-      if (p.question && !process.stdin.isTTY) console.log("Answer it in the browser page that opened when you approved.");
+    // Print a step once. Its link is new on every poll, so compare the step and not the text.
+    const now = `${p.step}|${p.question || ""}|${p.message || ""}`, canAnswer = p.step === "ads_experience" && process.stdin.isTTY;
+    if (now !== told) {
+      told = now;
+      console.log(describeStep(p, f, "terminal"));
+      if (p.question && !canAnswer) console.log("Answer it in the browser page that opened when you approved.");
     }
-    if (p.question && process.stdin.isTTY) {
+    if (canAnswer) {
       const ask = createInterface({ input: process.stdin, output: process.stdout });
       answer = (await ask.question("Type the first word of your option: ")).trim() || undefined;
       ask.close();

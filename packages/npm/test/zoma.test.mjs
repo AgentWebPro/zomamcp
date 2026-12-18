@@ -37,13 +37,48 @@ test("a setup question is asked in the chat and answered on the next call, witho
   const z = await mock(), h = createBridge({ api: z.api }); forgetToken();
   await h(status(1)); z.s.approved = "ask";
   const t = (await h(status(2))).result.content[0].text;
-  assert.match(t, /How familiar are you with ads\?/); assert.match(t, /runs_ads \(I run ads\); new_to_ads \(I'm new\)/); assert.match(t, /zoma_setup_answer/);
+  assert.match(t, /How familiar are you with ads\?/); assert.match(t, /runs_ads \(I run ads\); new_to_ads \(I'm new\)/); assert.match(t, /zoma_status with ads_experience/);
   assert.doesNotMatch(t, /https:\/\/z\/a|isn't connected yet|poll again/, "the first link no longer works once it is approved");
-  const wrong = (await h(rpc(3, "tools/call", { name: "zoma_status", arguments: { zoma_setup_answer: "maybe" } }))).result.content[0].text;
+  const wrong = (await h(rpc(3, "tools/call", { name: "zoma_status", arguments: { ads_experience: "maybe" } }))).result.content[0].text;
   assert.match(wrong, /isn't one of the options/); assert.match(wrong, /How familiar/);
-  const done = await h(rpc(4, "tools/call", { name: "zoma_status", arguments: { zoma_setup_answer: "runs_ads", keep: 1 } }));
+  const done = await h(rpc(4, "tools/call", { name: "zoma_status", arguments: { ads_experience: "runs_ads" } }));
   assert.match(done.result.content[0].text, /"ok":true/); assert.equal(z.s.answer, "runs_ads");
-  assert.deepEqual(z.s.calls.at(-1).a, { keep: 1 }, "the answer is never sent to a tool");
+  z.close();
+});
+test("an answer is sent only for the ads_experience question, and only from zoma_status", async () => {
+  const z = await mock(), h = createBridge({ api: z.api }); forgetToken();
+  const early = (await h(rpc(1, "tools/call", { name: "zoma_status", arguments: { ads_experience: "runs_ads" } }))).result.content[0].text;
+  assert.match(early, /isn't connected yet/); z.s.approved = "ask";
+  const again = (await h(rpc(2, "tools/call", { name: "zoma_status", arguments: { ads_experience: "runs_ads" } }))).result.content[0].text;
+  assert.match(again, /How familiar/, "an answer given before the question was asked is not sent"); assert.equal(z.s.answer, undefined);
+  await h(rpc(3, "tools/call", { name: "google_ads_write", arguments: { ads_experience: "runs_ads" } }));
+  assert.equal(z.s.answer, undefined, "another tool's argument is not an answer");
+  z.close();
+});
+test("an answer sent too soon is retried, and the user is told if it still was not sent", async () => {
+  const z = await mock(), h = createBridge({ api: z.api }); forgetToken();
+  const answer = id => h(rpc(id, "tools/call", { name: "zoma_status", arguments: { ads_experience: "runs_ads" } }));
+  await h(status(1)); z.s.approved = "ask"; await h(status(2));
+  z.s.mode = "slower";
+  const t = (await answer(3)).result.content[0].text;
+  assert.match(t, /was not sent/); assert.match(t, /How familiar/);
+  z.s.mode = "slow";
+  assert.match((await answer(4)).result.content[0].text, /"ok":true/); assert.equal(z.s.answer, "runs_ads");
+  z.close();
+});
+test("an error from the poll is not shown as a setup step", async () => {
+  const z = await mock(), h = createBridge({ api: z.api }); forgetToken();
+  await h(status(1)); z.s.mode = "pollbusy";
+  const t = (await h(status(2))).result.content[0].text;
+  assert.match(t, /isn't connected yet[\s\S]*https:\/\/z\/a/); assert.doesNotMatch(t, /Too many|one more step/);
+  z.s.mode = ""; z.s.approved = "ask"; await h(status(3)); z.s.mode = "pollbusy";
+  assert.match((await h(status(4))).result.content[0].text, /How familiar/, "the stored question is kept");
+  z.close();
+});
+test("connect prints a step once even though its link changes on every poll", async () => {
+  const z = await mock(), dir = tmp(); z.s.approved = "relink";
+  const c = await cli(["connect"], { ZOMA_API: z.api, ZOMA_TOKEN_FILE: path.join(dir, "t.json") });
+  assert.match(c.stdout, /Connected\./); assert.equal(c.stdout.match(/z\/meta/g).length, 1, c.stdout);
   z.close();
 });
 test("a step with no link says where to finish instead of repeating the first link", async () => {
@@ -154,12 +189,14 @@ test("isConfirmed reads only the overall verdict", () => {
   assert.equal(isConfirmed({ result: { success: true, verification: "CONFIRMED" } }), true);
   assert.equal(isConfirmed({ success: true, verification: "CONFIRMED" }), true);
   assert.equal(isConfirmed({ content: [{ type: "text", text: '{"verification":"CONFIRMED"}' }] }), true);
+  assert.equal(isConfirmed({ content: [{ type: "text", text: '{"verification":"CONFIRMED"}' }, { type: "text", text: "Next step: nothing." }] }), true, "the hosted server adds a next-step item");
   for (const no of [
     { result: { success: false, verification: "MISMATCH", steps: [{ verification: "CONFIRMED" }] } },
     { result: { status: "PARTIAL", results: [{ verification: "CONFIRMED" }, { success: false }] } },
     { result: { verification: "UNCONFIRMED", message: "not done until verification: CONFIRMED" } },
     { content: [{ type: "text", text: '{"verification":"MISMATCH","steps":[{"verification":"CONFIRMED"}]}' }] },
     { content: [{ type: "text", text: "not done until verification: CONFIRMED" }] },
+    { content: [{ type: "text", text: '{"verification":"MISMATCH"}' }, { type: "text", text: '{"verification":"CONFIRMED"}' }] },
     { result: { verification: "MISMATCH" } }, "verification: CONFIRMED", [{ verification: "CONFIRMED" }], null, undefined
   ]) assert.equal(isConfirmed(no), false, JSON.stringify(no));
 });

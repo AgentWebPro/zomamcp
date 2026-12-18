@@ -155,13 +155,20 @@ class SignIn:
         """Returns a dict with done and step, and link, message, question and options when the server sends them.
 
         link is only set when the server sent one for this step: the first link stops working once it is approved.
-        answer is the user's reply to a question from the previous poll.
+        answer is the user's reply to the ads_experience question. It is sent only while that question is the pending step.
         """
+        last = self.flow.get("last")
+        if not (last and last.get("step") == "ads_experience"):
+            answer = None
         body = {"device_code": self.flow["device_code"]}
         if answer:
             body["ads_experience"] = answer
         _, _, text = request("POST", f"{self.api}/api/zoma/setup/poll", body)
         d = _json(text)
+        if d.get("error") == "slow_down" and answer:  # asked too soon: wait once and send the answer again rather than drop it
+            time.sleep(min(d.get("interval") or 10, 15))
+            _, _, text = request("POST", f"{self.api}/api/zoma/setup/poll", body)
+            d = _json(text)
         if d.get("access_token"):
             save_token(d["access_token"], self.api)
             self.flow = None
@@ -172,12 +179,15 @@ class SignIn:
         if d.get("next_step") == "not_interested":
             self.flow = None
             return {"done": False, "step": "not_interested", "message": d.get("message")}
-        last = self.flow.get("last")
+        last = last or {"done": False, "step": "sign_in"}
         if d.get("error") == "slow_down":
             self.flow["wait"] = d.get("interval") or 10
-            return last or {"done": False, "step": "sign_in"}
-        if d.get("error") == "invalid_request" and answer and last and last.get("question"):
+            return {**last, "message": "The answer was not sent because Zoma asked to wait. Send it again in a few seconds."} if answer else last
+        if d.get("error") == "invalid_request" and answer:
             return {**last, "message": "That answer isn't one of the options."}
+        # Any other error (429, 500, a refused request) is not a setup step: keep showing the step we were on.
+        if d.get("error") and not d.get("next_step"):
+            return last
         options = None
         if isinstance(d.get("options"), list):
             options = [{"value": str(o.get("value", o.get("label"))), "label": str(o.get("label", o.get("value")))} if isinstance(o, dict)
@@ -202,7 +212,8 @@ def describe_step(p, flow, how="agent"):
         options = "; ".join(o["value"] if o["value"] == o["label"] else f"{o['value']} ({o['label']})" for o in p.get("options") or [])
         return "\n".join(x for x in (
             p.get("message"), f"Zoma setup needs one answer from the user.\n{p['question']}", options and f"Options: {options}",
-            how == "agent" and "Ask the user, then call the same tool again with the extra argument zoma_setup_answer set to the option they chose (the first word of the option).") if x)
+            "" if how != "agent" else "Ask the user, then call zoma_status with ads_experience set to the option they chose (the first word of the option)."
+            if step == "ads_experience" else "They can answer it in the browser page that opened when they approved.") if x)
     if step == "connect_meta":
         lead = "The user is signed in. Next they connect their Meta ad account"
     elif step == "add_payment":
@@ -229,10 +240,11 @@ def is_confirmed(v):
     """True only when the response's own overall verdict is verification: CONFIRMED.
 
     A confirmed part inside a failed or partial result does not count, and neither does the word in a message.
-    Accepts what confirm() returns ({"result": ...}), the bare result, or an MCP tool result whose text is that JSON.
+    Accepts what confirm() returns ({"result": ...}), the bare result, or an MCP tool result whose first text item is that JSON
+    (the hosted server adds a second item with the next step).
     """
     r = v["result"] if isinstance(v, dict) and isinstance(v.get("result"), dict) else v
-    if isinstance(r, dict) and "verification" not in r and isinstance(r.get("content"), list) and len(r["content"]) == 1 \
+    if isinstance(r, dict) and "verification" not in r and isinstance(r.get("content"), list) and r["content"] \
             and isinstance(r["content"][0], dict) and isinstance(r["content"][0].get("text"), str):
         try:
             r = json.loads(r["content"][0]["text"])

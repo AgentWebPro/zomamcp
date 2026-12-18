@@ -38,6 +38,12 @@ class H(BaseHTTPRequestHandler):
             S["revoked"].append(self.headers.get("authorization"))
             return self.out(429, {"error": "Too many requests."}) if S["mode"] == "busy" else self.out(200, {"revoked": True})
         if self.path.startswith("/api/zoma/setup/poll"):
+            S["polls"] += 1
+            if S["mode"] == "pollbusy": return self.out(429, {"error": "Too many requests."})
+            if S["mode"] == "slow" and "ads_experience" in b and not S.get("slowed"): S["slowed"] = 1; return self.out(400, {"error": "slow_down", "interval": 0.01})
+            if S["mode"] == "slower" and "ads_experience" in b: return self.out(400, {"error": "slow_down", "interval": 0.01})
+            if S["ok"] == "relink":
+                return self.out(200, {"next_step": "connect_meta", "link": f"https://z/meta?n={S['polls']}"}) if S["polls"] < 5 else self.out(200, {"next_step": "complete", "access_token": "good"})
             if S["ok"] == "ask":
                 # Like the hosted service: no link for this step, and the answer comes back on the next poll.
                 if b.get("ads_experience") == "runs_ads": S["answer"] = "runs_ads"; S["ok"] = True
@@ -68,7 +74,7 @@ CALL = {"id": 1, "method": "tools/call", "params": {"name": "zoma_status"}}
 
 class T(unittest.TestCase):
     def setUp(self):
-        S.update(ok=False, setups=0, calls=[], mode="", revoked=[], seen=[]); forget_token(); os.environ.pop("ZOMA_TOKEN", None)
+        S.update(ok=False, setups=0, calls=[], mode="", revoked=[], seen=[], polls=0, slowed=0, answer=None); forget_token(); os.environ.pop("ZOMA_TOKEN", None)
         self.srv = HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.api = f"http://127.0.0.1:{self.srv.server_port}"
 
@@ -90,12 +96,36 @@ class T(unittest.TestCase):
     def test_setup_question_is_answered_on_the_next_call(self):
         b = Bridge("t", self.api); b.handle(CALL); S["ok"] = "ask"
         text = b.handle(CALL)["result"]["content"][0]["text"]
-        self.assertIn("How familiar are you with ads?", text); self.assertIn("runs_ads (I run ads)", text); self.assertIn("zoma_setup_answer", text)
+        self.assertIn("How familiar are you with ads?", text); self.assertIn("runs_ads (I run ads)", text); self.assertIn("zoma_status with ads_experience", text)
         for gone in ("https://z/a", "isn't connected yet", "poll again"): self.assertNotIn(gone, text)
-        ans = lambda v, **more: b.handle({**CALL, "params": {"name": "zoma_status", "arguments": {"zoma_setup_answer": v, **more}}})
+        ans = lambda v, **more: b.handle({**CALL, "params": {"name": "zoma_status", "arguments": {"ads_experience": v, **more}}})
         self.assertIn("isn't one of the options", ans("maybe")["result"]["content"][0]["text"])
-        self.assertEqual(ans("runs_ads", keep=1)["result"], {"ran": True}); self.assertEqual(S["answer"], "runs_ads")
-        self.assertEqual(S["calls"][-1], {"keep": 1}, "the answer is never sent to a tool")
+        self.assertEqual(ans("runs_ads")["result"], {"ran": True}); self.assertEqual(S["answer"], "runs_ads")
+
+    def test_answer_only_for_the_question_and_only_from_zoma_status(self):
+        b = Bridge("t", self.api)
+        ans = lambda tool: b.handle({**CALL, "params": {"name": tool, "arguments": {"ads_experience": "runs_ads"}}})["result"]
+        self.assertIn("isn't connected yet", ans("zoma_status")["content"][0]["text"]); S["ok"] = "ask"
+        self.assertIn("How familiar", ans("zoma_status")["content"][0]["text"]); self.assertIsNone(S["answer"])
+        ans("google_ads_write"); self.assertIsNone(S["answer"], "another tool's argument is not an answer")
+
+    def test_answer_sent_too_soon_is_retried_or_reported(self):
+        b = Bridge("t", self.api); b.handle(CALL); S["ok"] = "ask"; b.handle(CALL)
+        ans = lambda: b.handle({**CALL, "params": {"name": "zoma_status", "arguments": {"ads_experience": "runs_ads"}}})["result"]
+        S["mode"] = "slower"; text = ans()["content"][0]["text"]
+        self.assertIn("was not sent", text); self.assertIn("How familiar", text)
+        S["mode"] = "slow"; self.assertEqual(ans(), {"ran": True}); self.assertEqual(S["answer"], "runs_ads")
+
+    def test_poll_error_is_not_shown_as_a_setup_step(self):
+        b = Bridge("t", self.api); b.handle(CALL); S["mode"] = "pollbusy"
+        text = b.handle(CALL)["result"]["content"][0]["text"]
+        self.assertIn("isn't connected yet", text); self.assertIn("https://z/a", text); self.assertNotIn("Too many", text); self.assertNotIn("one more step", text)
+        S["mode"] = ""; S["ok"] = "ask"; b.handle(CALL); S["mode"] = "pollbusy"
+        self.assertIn("How familiar", b.handle(CALL)["result"]["content"][0]["text"], "the stored question is kept")
+
+    def test_connect_prints_a_step_once(self):
+        S["ok"] = "relink"; c = self.cli("connect")
+        self.assertIn("Connected.", c.stdout, c.stderr); self.assertEqual(c.stdout.count("z/meta"), 1, c.stdout)
 
     def test_step_without_a_link_does_not_repeat_the_first_link(self):
         b = Bridge("t", self.api); b.handle(CALL); S["ok"] = "other"
@@ -113,13 +143,15 @@ class T(unittest.TestCase):
         self.assertEqual(token_for(self.api), ("good", "file")); self.assertEqual(Bridge("t", self.api).handle(CALL)["result"], {"ran": True})
 
     def test_is_confirmed_reads_only_the_overall_verdict(self):
-        for yes in ({"result": {"success": True, "verification": "CONFIRMED"}}, {"verification": "CONFIRMED"}, {"content": [{"type": "text", "text": '{"verification":"CONFIRMED"}'}]}):
+        for yes in ({"result": {"success": True, "verification": "CONFIRMED"}}, {"verification": "CONFIRMED"}, {"content": [{"type": "text", "text": '{"verification":"CONFIRMED"}'}]},
+                    {"content": [{"type": "text", "text": '{"verification":"CONFIRMED"}'}, {"type": "text", "text": "Next step: nothing."}]}):
             self.assertTrue(is_confirmed(yes), yes)
         for no in ({"result": {"success": False, "verification": "MISMATCH", "steps": [{"verification": "CONFIRMED"}]}},
                    {"result": {"status": "PARTIAL", "results": [{"verification": "CONFIRMED"}, {"success": False}]}},
                    {"result": {"verification": "UNCONFIRMED", "message": "not done until verification: CONFIRMED"}},
                    {"content": [{"type": "text", "text": '{"verification":"MISMATCH","steps":[{"verification":"CONFIRMED"}]}'}]},
                    {"content": [{"type": "text", "text": "not done until verification: CONFIRMED"}]},
+                   {"content": [{"type": "text", "text": '{"verification":"MISMATCH"}'}, {"type": "text", "text": '{"verification":"CONFIRMED"}'}]},
                    "verification: CONFIRMED", [{"verification": "CONFIRMED"}], None):
             self.assertFalse(is_confirmed(no), no)
 
