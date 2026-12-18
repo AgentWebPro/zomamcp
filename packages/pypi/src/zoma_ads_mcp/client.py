@@ -51,17 +51,24 @@ def token_for(api=None):
     and ZOMA_TOKEN is used only with the standard server or one on this machine.
     """
     origin = api_origin(api or API)
-    if os.environ.get("ZOMA_TOKEN"):
+    if (os.environ.get("ZOMA_TOKEN") or "").strip():
         if origin != DEFAULT_API and urllib.parse.urlsplit(origin).hostname not in _LOCAL:
             raise ZomaError("ZOMA_TOKEN is only sent to the standard Zoma server. Unset ZOMA_API, or unset ZOMA_TOKEN and sign in.")
         return clean_token(os.environ["ZOMA_TOKEN"], "ZOMA_TOKEN"), "env"
+    token = saved_sign_in(origin)
+    return token, ("file" if token else None)
+
+
+def saved_sign_in(api=None):
+    """The sign-in saved on this computer for this server, whatever ZOMA_TOKEN says."""
+    origin = api_origin(api or API)
     try:
         saved = json.loads(_token_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return None, None
+        return None
     if not isinstance(saved, dict) or not isinstance(saved.get("access_token"), str) or (saved.get("api") or DEFAULT_API) != origin:
-        return None, None
-    return clean_token(saved["access_token"], "The saved Zoma token"), "file"
+        return None
+    return clean_token(saved["access_token"], "The saved Zoma token")
 
 
 def saved_token(api=None):
@@ -144,9 +151,16 @@ class SignIn:
                      "wait": d.get("interval") or 5, "expires": time.time() + (d.get("expires_in") or 600)}
         return self.flow
 
-    def poll(self):
-        """Returns a dict with done and step, and link, message, question and options when the server sends them."""
-        _, _, text = request("POST", f"{self.api}/api/zoma/setup/poll", {"device_code": self.flow["device_code"]})
+    def poll(self, answer=None):
+        """Returns a dict with done and step, and link, message, question and options when the server sends them.
+
+        link is only set when the server sent one for this step: the first link stops working once it is approved.
+        answer is the user's reply to a question from the previous poll.
+        """
+        body = {"device_code": self.flow["device_code"]}
+        if answer:
+            body["ads_experience"] = answer
+        _, _, text = request("POST", f"{self.api}/api/zoma/setup/poll", body)
         d = _json(text)
         if d.get("access_token"):
             save_token(d["access_token"], self.api)
@@ -158,23 +172,44 @@ class SignIn:
         if d.get("next_step") == "not_interested":
             self.flow = None
             return {"done": False, "step": "not_interested", "message": d.get("message")}
+        last = self.flow.get("last")
         if d.get("error") == "slow_down":
             self.flow["wait"] = d.get("interval") or 10
-        if d.get("link"):
-            self.flow["link"] = d["link"]
-        options = [(o.get("label") or o.get("value")) if isinstance(o, dict) else o for o in d.get("options") or [] if o] if isinstance(d.get("options"), list) else None
-        return {"done": False, "step": d.get("next_step") or d.get("status") or d.get("error"), "link": self.flow["link"],
-                "message": d.get("message") or d.get("note"), "question": d.get("question"), "options": options}
+            return last or {"done": False, "step": "sign_in"}
+        if d.get("error") == "invalid_request" and answer and last and last.get("question"):
+            return {**last, "message": "That answer isn't one of the options."}
+        options = None
+        if isinstance(d.get("options"), list):
+            options = [{"value": str(o.get("value", o.get("label"))), "label": str(o.get("label", o.get("value")))} if isinstance(o, dict)
+                       else {"value": str(o), "label": str(o)} for o in d["options"]]
+        self.flow["last"] = {"done": False, "step": d.get("next_step") or d.get("status") or d.get("error"),
+                             "link": d["link"] if isinstance(d.get("link"), str) else None,
+                             "message": None if d.get("question") else d.get("message") or d.get("note"),
+                             "question": d.get("question"), "options": options}
+        return self.flow["last"]
 
 
-def describe_step(p):
-    """What to tell the user for a setup step. A step this version doesn't know still shows the server's own text."""
-    if p.get("step") == "connect_meta":
-        return "The user is signed in. Next they connect their Meta ad account here"
-    if p.get("step") == "add_payment":
-        return "Last step: the user adds a payment method here (nothing is charged now)"
-    extra = "\n".join(str(x) for x in (p.get("question"), "Options: " + "; ".join(map(str, p["options"])) if p.get("options") else "", p.get("message")) if x)
-    return f"Zoma setup needs one more step from the user.\n{extra}\nThey can do it here" if extra else None
+def describe_step(p, flow, how="agent"):
+    """What to show for a setup step. flow is what start() returned; p is what poll() returned ({} before the first poll).
+
+    A step this version doesn't know still shows the server's own text. how is "agent" (in a chat) or "terminal".
+    """
+    step = p.get("step")
+    if step in (None, "sign_in", "authorization_pending"):
+        ask = "Show the user this link" if how == "agent" else "Open this link and approve it"
+        return f"Zoma isn't connected yet. It takes about 2 minutes. {ask}:\n{flow['link']}\nCode: {flow['code']}"
+    if p.get("question"):
+        options = "; ".join(o["value"] if o["value"] == o["label"] else f"{o['value']} ({o['label']})" for o in p.get("options") or [])
+        return "\n".join(x for x in (
+            p.get("message"), f"Zoma setup needs one answer from the user.\n{p['question']}", options and f"Options: {options}",
+            how == "agent" and "Ask the user, then call the same tool again with the extra argument zoma_setup_answer set to the option they chose (the first word of the option).") if x)
+    if step == "connect_meta":
+        lead = "The user is signed in. Next they connect their Meta ad account"
+    elif step == "add_payment":
+        lead = "Last step: the user adds a payment method (nothing is charged now)"
+    else:
+        lead = f"Zoma setup needs one more step from the user ({step})." + (f"\n{p['message']}" if p.get("message") else "") + "\nThey can do it"
+    return f"{lead} here:\n{p['link']}" if p.get("link") else f"{lead} in the browser page that opened when they approved."
 
 
 def find_preview_token(v):
@@ -191,12 +226,19 @@ def find_preview_token(v):
 
 
 def is_confirmed(v):
-    """True only when the response says verification: CONFIRMED. Anything else means the change is not proven."""
-    if isinstance(v, str):
-        return bool(re.search(r'\\?"?verification\\?"?\s*[:=]\s*\\?"?CONFIRMED\b', v))
-    if isinstance(v, dict):
-        return v.get("verification") == "CONFIRMED" or any(is_confirmed(x) for x in v.values())
-    return isinstance(v, list) and any(is_confirmed(x) for x in v)
+    """True only when the response's own overall verdict is verification: CONFIRMED.
+
+    A confirmed part inside a failed or partial result does not count, and neither does the word in a message.
+    Accepts what confirm() returns ({"result": ...}), the bare result, or an MCP tool result whose text is that JSON.
+    """
+    r = v["result"] if isinstance(v, dict) and isinstance(v.get("result"), dict) else v
+    if isinstance(r, dict) and "verification" not in r and isinstance(r.get("content"), list) and len(r["content"]) == 1 \
+            and isinstance(r["content"][0], dict) and isinstance(r["content"][0].get("text"), str):
+        try:
+            r = json.loads(r["content"][0]["text"])
+        except ValueError:
+            return False
+    return isinstance(r, dict) and r.get("verification") == "CONFIRMED"
 
 
 class Preview:

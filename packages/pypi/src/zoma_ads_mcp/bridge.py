@@ -82,21 +82,20 @@ class Bridge:
             self.ready = True
         return True
 
-    def _ask(self, id_):
+    def _ask(self, id_, setup_answer=None):
         """Returns the message to show, or None when sign-in has just finished."""
         p = {}
         if self.sign_in.flow:
-            p = self.sign_in.poll()
+            p = self.sign_in.poll(setup_answer)
             if p["done"]:
                 self.ready = False
                 return None
             if p["step"] == "not_interested":
                 return _say(id_, p.get("message") or "Zoma setup was stopped at the user's request.")
         f = self.sign_in.start()
-        known = describe_step(p)
-        lead = known or "Zoma isn't connected yet. It takes about 2 minutes. Show the user this link"
-        code = "" if known else f"Code: {f['code']}\n"
-        return _say(id_, f"{lead}:\n{f['link']}\n{code}\n{PRICE}\nWhen the user says they're done, call the same tool again. "
+        if not f.get("last"):
+            p = {}  # a new sign-in was started, so the old step no longer applies
+        return _say(id_, f"{describe_step(p, f)}\n\n{PRICE}\nWhen the user says they're done, call the same tool again. "
                          "Don't ask them for a password or a token.")
 
     def handle(self, msg):
@@ -116,13 +115,22 @@ class Bridge:
             if "id" not in msg:
                 return None
             calling = method == "tools/call"
+            # zoma_setup_answer is the user's reply to a setup question. It is for sign-in only and is never sent to a tool.
+            setup_answer = None
+            params = msg.get("params")
+            given = params.get("arguments") if isinstance(params, dict) else None
+            if calling and isinstance(given, dict) and "zoma_setup_answer" in given:
+                others = {k: v for k, v in given.items() if k != "zoma_setup_answer"}
+                if isinstance(given["zoma_setup_answer"], str):
+                    setup_answer = given["zoma_setup_answer"]
+                msg = {**msg, "params": {**params, "arguments": others}}
             for _ in range(2):
                 try:
                     token, source = token_for(self.api)
                 except ZomaError as e:
                     return _say(id_, str(e)) if calling else _fail(id_, str(e))
                 if not token and calling:
-                    ask = self._ask(id_)
+                    ask = self._ask(id_, setup_answer)
                     if ask:
                         return ask
                     continue  # sign-in just finished: run the call with the new token
@@ -133,7 +141,8 @@ class Bridge:
                 self.ready = False
                 if source == "env":
                     return _say(id_, ENV_REJECTED) if calling else _fail(id_, ENV_REJECTED)
-                forget_token()
+                if source == "file":
+                    forget_token()  # never a sign-in that belongs to another server
                 if not calling:
                     return _fail(id_, "Sign in to Zoma first.")
                 ask = self._ask(id_)

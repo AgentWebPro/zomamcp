@@ -30,14 +30,20 @@ export function cleanToken(value, label = "The Zoma token") {
 // and ZOMA_TOKEN is used only with the standard server or one on this machine.
 export function tokenFor(api = API) {
   const origin = apiOrigin(api);
-  if (process.env.ZOMA_TOKEN) {
+  if (process.env.ZOMA_TOKEN?.trim()) {
     if (origin !== DEFAULT_API && !LOCAL.has(new URL(origin).hostname)) throw new ZomaError("ZOMA_TOKEN is only sent to the standard Zoma server. Unset ZOMA_API, or unset ZOMA_TOKEN and sign in.");
     return { token: cleanToken(process.env.ZOMA_TOKEN, "ZOMA_TOKEN"), source: "env" };
   }
+  const token = savedSignIn(origin);
+  return { token, source: token ? "file" : null };
+}
+// The sign-in saved on this computer for this server, whatever ZOMA_TOKEN says.
+export function savedSignIn(api = API) {
+  const origin = apiOrigin(api);
   let saved;
-  try { saved = JSON.parse(fs.readFileSync(tokenFile(), "utf8")) } catch { return { token: null, source: null } }
-  if (!saved || typeof saved.access_token !== "string" || (saved.api || DEFAULT_API) !== origin) return { token: null, source: null };
-  return { token: cleanToken(saved.access_token, "The saved Zoma token"), source: "file" };
+  try { saved = JSON.parse(fs.readFileSync(tokenFile(), "utf8")) } catch { return null }
+  if (!saved || typeof saved.access_token !== "string" || (saved.api || DEFAULT_API) !== origin) return null;
+  return cleanToken(saved.access_token, "The saved Zoma token");
 }
 export function savedToken(api = API) { return tokenFor(api).token }
 export function saveToken(access_token, api = API) {
@@ -76,26 +82,36 @@ export class SignIn {
     this.flow = { device_code: json.device_code, code: json.user_code, link: json.verification_uri_complete || json.verification_uri, wait: (json.interval || 5) * 1000, expires: Date.now() + (json.expires_in || 600) * 1000 };
     return this.flow;
   }
-  // Returns { done, step, link?, message?, question?, options? }
-  async poll() {
-    const { json } = await post(`${this.api}/api/zoma/setup/poll`, { device_code: this.flow.device_code });
+  // Returns { done, step, link?, message?, question?, options? }.
+  // link is only set when the server sent one for this step: the first link stops working once it is approved.
+  // answer is the user's reply to a question from the previous poll.
+  async poll(answer) {
+    const { json } = await post(`${this.api}/api/zoma/setup/poll`, { device_code: this.flow.device_code, ...(answer ? { ads_experience: answer } : {}) });
     const state = json.next_step || json.status || json.error;
     if (json.access_token) { saveToken(json.access_token, this.api); this.flow = null; return { done: true, step: "complete" } }
     if (["expired_token", "access_denied", "invalid_grant"].includes(json.error)) { this.flow = null; return { done: false, step: json.error } }
     if (json.next_step === "not_interested") { this.flow = null; return { done: false, step: state, message: json.message } }
-    if (json.error === "slow_down") this.flow.wait = (json.interval || 10) * 1000;
-    if (json.link) this.flow.link = json.link;
-    const options = Array.isArray(json.options) ? json.options.map(o => (o && typeof o === "object" ? o.label || o.value : o)).filter(Boolean) : undefined;
-    return { done: false, step: state, link: this.flow.link, message: json.message || json.note, question: json.question, options };
+    if (json.error === "slow_down") { this.flow.wait = (json.interval || 10) * 1000; return this.flow.last || { done: false, step: "sign_in" } }
+    if (json.error === "invalid_request" && answer && this.flow.last?.question) return { ...this.flow.last, message: "That answer isn't one of the options." };
+    const options = Array.isArray(json.options) ? json.options.map(o => (o && typeof o === "object" ? { value: String(o.value ?? o.label), label: String(o.label ?? o.value) } : { value: String(o), label: String(o) })) : undefined;
+    return this.flow.last = { done: false, step: state, link: typeof json.link === "string" ? json.link : undefined, message: json.question ? undefined : json.message || json.note, question: json.question, options };
   }
 }
 
-// What to tell the user for a setup step. A step this version doesn't know still shows the server's own text.
-export function describeStep(p) {
-  if (p.step === "connect_meta") return "The user is signed in. Next they connect their Meta ad account here";
-  if (p.step === "add_payment") return "Last step: the user adds a payment method here (nothing is charged now)";
-  const extra = [p.question, p.options?.length ? `Options: ${p.options.join("; ")}` : "", p.message].filter(Boolean).join("\n");
-  return extra ? `Zoma setup needs one more step from the user.\n${extra}\nThey can do it here` : null;
+const WAITING = new Set([undefined, "sign_in", "authorization_pending"]);
+// What to show for a setup step. flow is what start() returned; p is what poll() returned ({} before the first poll).
+// A step this version doesn't know still shows the server's own text. how is "agent" (in a chat) or "terminal".
+export function describeStep(p, flow, how = "agent") {
+  if (WAITING.has(p.step)) return `Zoma isn't connected yet. It takes about 2 minutes. ${how === "agent" ? "Show the user this link" : "Open this link and approve it"}:\n${flow.link}\nCode: ${flow.code}`;
+  if (p.question) {
+    const options = (p.options || []).map(o => (o.value === o.label ? o.value : `${o.value} (${o.label})`)).join("; ");
+    return [p.message, `Zoma setup needs one answer from the user.\n${p.question}`, options && `Options: ${options}`,
+      how === "agent" && "Ask the user, then call the same tool again with the extra argument zoma_setup_answer set to the option they chose (the first word of the option)."].filter(Boolean).join("\n");
+  }
+  const lead = p.step === "connect_meta" ? "The user is signed in. Next they connect their Meta ad account"
+    : p.step === "add_payment" ? "Last step: the user adds a payment method (nothing is charged now)"
+    : `Zoma setup needs one more step from the user (${p.step}).${p.message ? `\n${p.message}` : ""}\nThey can do it`;
+  return p.link ? `${lead} here:\n${p.link}` : `${lead} in the browser page that opened when they approved.`;
 }
 
 // The preview token can sit at any depth, or inside a JSON string.
@@ -109,11 +125,15 @@ export function findPreviewToken(v) {
   for (const x of Object.values(v)) { const t = findPreviewToken(x); if (t) return t }
   return null;
 }
-// True only when the response says verification: CONFIRMED. Anything else means the change is not proven.
+// True only when the response's own overall verdict is verification: CONFIRMED.
+// A confirmed part inside a failed or partial result does not count, and neither does the word in a message.
+// Accepts what confirm() returns ({ result }), the bare result, or an MCP tool result whose text is that JSON.
 export function isConfirmed(v) {
-  if (typeof v === "string") return /\\?"?verification\\?"?\s*[:=]\s*\\?"?CONFIRMED\b/.test(v);
-  if (!v || typeof v !== "object") return false;
-  return v.verification === "CONFIRMED" || Object.values(v).some(isConfirmed);
+  let r = v && typeof v === "object" && v.result && typeof v.result === "object" ? v.result : v;
+  if (r && typeof r === "object" && r.verification === undefined && Array.isArray(r.content) && r.content.length === 1 && typeof r.content[0]?.text === "string") {
+    try { r = JSON.parse(r.content[0].text) } catch { return false }
+  }
+  return !!r && typeof r === "object" && !Array.isArray(r) && r.verification === "CONFIRMED";
 }
 
 export class Zoma {

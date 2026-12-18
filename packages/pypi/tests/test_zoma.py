@@ -35,9 +35,15 @@ class H(BaseHTTPRequestHandler):
         ok = self.headers.get("authorization") == "Bearer good"
         S["seen"].append(self.headers.get("authorization"))
         if self.path.startswith("/api/zoma/token/revoke"):
-            S["revoked"].append(self.headers.get("authorization")); return self.out(200, {"revoked": True})
+            S["revoked"].append(self.headers.get("authorization"))
+            return self.out(429, {"error": "Too many requests."}) if S["mode"] == "busy" else self.out(200, {"revoked": True})
         if self.path.startswith("/api/zoma/setup/poll"):
-            if S["ok"] == "ask": return self.out(200, {"next_step": "ads_experience", "question": "How familiar are you with ads?", "options": [{"value": "runs_ads", "label": "I run ads"}], "link": "https://z/ask"})
+            if S["ok"] == "ask":
+                # Like the hosted service: no link for this step, and the answer comes back on the next poll.
+                if b.get("ads_experience") == "runs_ads": S["answer"] = "runs_ads"; S["ok"] = True
+                elif "ads_experience" in b: return self.out(400, {"error": "invalid_request"})
+                else: return self.out(200, {"next_step": "ads_experience", "question": "How familiar are you with ads?", "options": [{"value": "runs_ads", "label": "I run ads"}], "message": "Ask and poll again with ads_experience."})
+            if S["ok"] == "other": return self.out(200, {"next_step": "fix_meta_page", "message": "Create a Facebook Page first."})
             return self.out(200, {"next_step": "complete", "access_token": "good"}) if S["ok"] else self.out(400, {"error": "authorization_pending"})
         if self.path.startswith("/api/zoma/setup"):
             S["setups"] += 1; S["ref"] = self.path.split("ref=")[-1]
@@ -81,10 +87,41 @@ class T(unittest.TestCase):
         self.assertEqual(call(), {"ran": True}); self.assertEqual(S["setups"], 1); self.assertEqual(saved_token(self.api), "good")
         self.assertEqual(S["ref"], "my%20app", "the ref is URL-encoded")
 
-    def test_unknown_setup_step_shows_the_question(self):
+    def test_setup_question_is_answered_on_the_next_call(self):
         b = Bridge("t", self.api); b.handle(CALL); S["ok"] = "ask"
         text = b.handle(CALL)["result"]["content"][0]["text"]
-        self.assertIn("How familiar are you with ads?", text); self.assertIn("I run ads", text); self.assertIn("https://z/ask", text)
+        self.assertIn("How familiar are you with ads?", text); self.assertIn("runs_ads (I run ads)", text); self.assertIn("zoma_setup_answer", text)
+        for gone in ("https://z/a", "isn't connected yet", "poll again"): self.assertNotIn(gone, text)
+        ans = lambda v, **more: b.handle({**CALL, "params": {"name": "zoma_status", "arguments": {"zoma_setup_answer": v, **more}}})
+        self.assertIn("isn't one of the options", ans("maybe")["result"]["content"][0]["text"])
+        self.assertEqual(ans("runs_ads", keep=1)["result"], {"ran": True}); self.assertEqual(S["answer"], "runs_ads")
+        self.assertEqual(S["calls"][-1], {"keep": 1}, "the answer is never sent to a tool")
+
+    def test_step_without_a_link_does_not_repeat_the_first_link(self):
+        b = Bridge("t", self.api); b.handle(CALL); S["ok"] = "other"
+        text = b.handle(CALL)["result"]["content"][0]["text"]
+        for want in ("fix_meta_page", "Create a Facebook Page first.", "browser page that opened"): self.assertIn(want, text)
+        self.assertNotIn("https://z/a", text)
+
+    def test_401_from_another_server_keeps_the_saved_sign_in(self):
+        save_token("good", "https://api.agentweb.pro"); b = Bridge("t", self.api)
+        b.handle({"id": 1, "method": "resources/list"}); b.handle(CALL)
+        self.assertEqual(saved_token("https://api.agentweb.pro"), "good")
+
+    def test_blank_env_token_is_ignored(self):
+        save_token("good", self.api); os.environ["ZOMA_TOKEN"] = " \n"
+        self.assertEqual(token_for(self.api), ("good", "file")); self.assertEqual(Bridge("t", self.api).handle(CALL)["result"], {"ran": True})
+
+    def test_is_confirmed_reads_only_the_overall_verdict(self):
+        for yes in ({"result": {"success": True, "verification": "CONFIRMED"}}, {"verification": "CONFIRMED"}, {"content": [{"type": "text", "text": '{"verification":"CONFIRMED"}'}]}):
+            self.assertTrue(is_confirmed(yes), yes)
+        for no in ({"result": {"success": False, "verification": "MISMATCH", "steps": [{"verification": "CONFIRMED"}]}},
+                   {"result": {"status": "PARTIAL", "results": [{"verification": "CONFIRMED"}, {"success": False}]}},
+                   {"result": {"verification": "UNCONFIRMED", "message": "not done until verification: CONFIRMED"}},
+                   {"content": [{"type": "text", "text": '{"verification":"MISMATCH","steps":[{"verification":"CONFIRMED"}]}'}]},
+                   {"content": [{"type": "text", "text": "not done until verification: CONFIRMED"}]},
+                   "verification: CONFIRMED", [{"verification": "CONFIRMED"}], None):
+            self.assertFalse(is_confirmed(no), no)
 
     def test_revoked_asks_again_then_answers(self):
         save_token("old", self.api); b = Bridge("t", self.api)
@@ -176,8 +213,13 @@ class T(unittest.TestCase):
         self.assertIn("preview_token", call.stdout, call.stderr); self.assertEqual(S["calls"][-1]["name"], "x")
         for bad in (self.cli("call", "zoma_status", "{not json"), self.cli("call", "zoma_status", "{}", ZOMA_API="http://127.0.0.1:1")):
             self.assertEqual(bad.returncode, 1); self.assertNotIn("Traceback", bad.stderr); self.assertEqual(len(bad.stderr.strip().splitlines()), 1)
-        d = self.cli("disconnect")
-        self.assertIn("ended on Zoma and deleted", d.stdout); self.assertEqual(S["revoked"], ["Bearer good"]); self.assertFalse(Path(os.environ["ZOMA_TOKEN_FILE"]).exists())
+        S["mode"] = "busy"; kept = self.cli("disconnect")
+        self.assertEqual(kept.returncode, 1); self.assertIn("still active and was kept", kept.stderr); self.assertTrue(Path(os.environ["ZOMA_TOKEN_FILE"]).exists())
+        S["mode"] = ""; S["revoked"].clear()
+        d = self.cli("disconnect", ZOMA_TOKEN="another-apps-token")
+        self.assertIn("ended on Zoma and deleted", d.stdout); self.assertIn("ZOMA_TOKEN is still set. It was not revoked", d.stdout)
+        self.assertEqual(S["revoked"], ["Bearer good"], "only the saved sign-in is revoked, never ZOMA_TOKEN"); self.assertFalse(Path(os.environ["ZOMA_TOKEN_FILE"]).exists())
+        self.assertIn("no saved sign-in", self.cli("disconnect").stdout)
 
 
 if __name__ == "__main__": unittest.main()

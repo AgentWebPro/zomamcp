@@ -3,11 +3,11 @@ import os
 import sys
 import time
 
-from .client import SignIn, Zoma, ZomaError, describe_step, forget_token, token_for
+from .client import SignIn, Zoma, ZomaError, describe_step, forget_token, saved_sign_in, token_for
 
 HELP = """zoma-ads-mcp               Run the MCP server (what your AI app starts)
 zoma-ads-mcp connect       Sign in from a terminal
-zoma-ads-mcp disconnect    End the saved sign-in and delete it from this computer
+zoma-ads-mcp disconnect    End the saved sign-in and delete it from this computer (ZOMA_TOKEN is not touched)
 zoma-ads-mcp call <tool> '<json>'   Run one tool, for scripts. It never sends confirm:
                            changes to ads return a preview; uploads and other calls with no preview run at once.
 (To add Zoma to a project's config files, use the npm package: npx zoma-ads-mcp init)"""
@@ -28,33 +28,40 @@ def connect():
             print("The saved sign-in no longer works. Signing in again.")
     s = SignIn(os.environ.get("ZOMA_REF", "pypi_connect"))
     f = s.start()
-    print(f"Open this link and approve it:\n{f['link']}\nCode: {f['code']}", flush=True)
-    shown, told = f["link"], ""
+    told, answer = describe_step({}, f, "terminal"), None
+    print(told, flush=True)
     while True:
         time.sleep(s.flow["wait"])
-        p = s.poll()
+        p, answer = s.poll(answer), None
         if p["done"]:
             return print("Connected.")
         if not s.flow:
             raise ZomaError(p.get("message") or f"Sign-in stopped ({p['step']}). Run connect again.")
-        note = describe_step(p)
-        if p["link"] != shown or (note and note != told):
-            shown, told = p["link"], note or told
-            print(f"{note or 'Next step'}:\n{shown}", flush=True)
+        note = describe_step(p, f, "terminal")
+        if note != told:
+            told = note
+            print(note, flush=True)
+            if p.get("question") and not sys.stdin.isatty():
+                print("Answer it in the browser page that opened when you approved.", flush=True)
+        if p.get("question") and sys.stdin.isatty():
+            answer = input("Type the first word of your option: ").strip() or None
 
 
 def disconnect():
-    token, source = token_for()
+    """Acts on the sign-in saved on this computer only. ZOMA_TOKEN belongs to whoever set it and is left alone."""
+    token = saved_sign_in()
+    env = ("\nZOMA_TOKEN is still set. It was not revoked and is still in use; unset it yourself if you want to stop using it."
+           if (os.environ.get("ZOMA_TOKEN") or "").strip() else "")
     if not token:
-        return print("Not connected.")
+        return print(f"There is no saved sign-in on this computer.{env}")
     try:
         Zoma(token).revoke()
-        ended = "The sign-in was ended on Zoma"
-    except (ZomaError, OSError):
-        ended = "Zoma could not be reached to end the sign-in"
-    if source == "file":
-        forget_token()
-    print(ended + (" and deleted from this computer." if source == "file" else ". Now unset ZOMA_TOKEN."))
+    except ZomaError as e:
+        if e.status != 401:  # a 401 means Zoma no longer accepts it, so it is safe to delete
+            sys.exit(f"Zoma could not end the sign-in ({e.status or 'no answer'}). It is still active and was kept on this computer, "
+                     f"so you can run disconnect again.{env}")
+    forget_token()
+    print(f"The saved sign-in was ended on Zoma and deleted from this computer.{env}")
 
 
 def main():

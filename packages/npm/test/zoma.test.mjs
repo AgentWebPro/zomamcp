@@ -33,11 +33,40 @@ test("signs the user up inside the conversation", async () => {
   assert.equal(fs.statSync(process.env.ZOMA_TOKEN_FILE).mode & 0o777, 0o600);
   z.close();
 });
-test("a setup step this version doesn't know shows the server's question", async () => {
+test("a setup question is asked in the chat and answered on the next call, without the used-up link", async () => {
   const z = await mock(), h = createBridge({ api: z.api }); forgetToken();
   await h(status(1)); z.s.approved = "ask";
   const t = (await h(status(2))).result.content[0].text;
-  assert.match(t, /How familiar are you with ads\?/); assert.match(t, /I run ads; I'm new/); assert.match(t, /https:\/\/z\/ask/); assert.doesNotMatch(t, /isn't connected yet/);
+  assert.match(t, /How familiar are you with ads\?/); assert.match(t, /runs_ads \(I run ads\); new_to_ads \(I'm new\)/); assert.match(t, /zoma_setup_answer/);
+  assert.doesNotMatch(t, /https:\/\/z\/a|isn't connected yet|poll again/, "the first link no longer works once it is approved");
+  const wrong = (await h(rpc(3, "tools/call", { name: "zoma_status", arguments: { zoma_setup_answer: "maybe" } }))).result.content[0].text;
+  assert.match(wrong, /isn't one of the options/); assert.match(wrong, /How familiar/);
+  const done = await h(rpc(4, "tools/call", { name: "zoma_status", arguments: { zoma_setup_answer: "runs_ads", keep: 1 } }));
+  assert.match(done.result.content[0].text, /"ok":true/); assert.equal(z.s.answer, "runs_ads");
+  assert.deepEqual(z.s.calls.at(-1).a, { keep: 1 }, "the answer is never sent to a tool");
+  z.close();
+});
+test("a step with no link says where to finish instead of repeating the first link", async () => {
+  const z = await mock(), h = createBridge({ api: z.api }); forgetToken();
+  await h(status(1)); z.s.approved = "other";
+  const t = (await h(status(2))).result.content[0].text;
+  assert.match(t, /fix_meta_page/); assert.match(t, /Create a Facebook Page first\./); assert.match(t, /browser page that opened/); assert.doesNotMatch(t, /https:\/\/z\/a/);
+  z.close();
+});
+test("a 401 from another server leaves the saved sign-in alone", async () => {
+  const a = await mock(), b = await mock(); saveToken("good", a.api);
+  b.s.approved = false;
+  const h = createBridge({ api: b.api });
+  await h(rpc(1, "resources/list")); await h(status(2));
+  assert.equal(savedToken(a.api), "good");
+  a.close(); b.close();
+});
+test("a blank ZOMA_TOKEN is ignored", async () => {
+  const z = await mock(); saveToken("good", z.api); process.env.ZOMA_TOKEN = " \n";
+  try {
+    assert.deepEqual(tokenFor(z.api), { token: "good", source: "file" });
+    assert.match((await createBridge({ api: z.api })(status(1))).result.content[0].text, /"ok":true/);
+  } finally { delete process.env.ZOMA_TOKEN }
   z.close();
 });
 test("a revoked sign-in asks again, then the call after approval gets an answer", async () => {
@@ -119,8 +148,23 @@ test("no change without a preview, each preview works once, and confirm sends wh
   assert.deepEqual(z.s.calls[1].a, { amount: 50, name: "Brand", targeting: { geo: ["US"] }, confirm: true, preview_token: "pv_1" });
   assert.throws(() => c.confirm(p), /once/); assert.throws(() => c.confirm({ ...p }), /preview\(\) first/);
   assert.throws(() => c.confirm({ name: "google_ads_write", args: {}, token: "anything" }), /preview\(\) first/);
-  assert.equal(isConfirmed({ result: { verification: "MISMATCH" } }), false);
-  assert.equal(isConfirmed({ content: [{ text: '{"verification":"CONFIRMED"}' }] }), true);
+  z.close();
+});
+test("isConfirmed reads only the overall verdict", () => {
+  assert.equal(isConfirmed({ result: { success: true, verification: "CONFIRMED" } }), true);
+  assert.equal(isConfirmed({ success: true, verification: "CONFIRMED" }), true);
+  assert.equal(isConfirmed({ content: [{ type: "text", text: '{"verification":"CONFIRMED"}' }] }), true);
+  for (const no of [
+    { result: { success: false, verification: "MISMATCH", steps: [{ verification: "CONFIRMED" }] } },
+    { result: { status: "PARTIAL", results: [{ verification: "CONFIRMED" }, { success: false }] } },
+    { result: { verification: "UNCONFIRMED", message: "not done until verification: CONFIRMED" } },
+    { content: [{ type: "text", text: '{"verification":"MISMATCH","steps":[{"verification":"CONFIRMED"}]}' }] },
+    { content: [{ type: "text", text: "not done until verification: CONFIRMED" }] },
+    { result: { verification: "MISMATCH" } }, "verification: CONFIRMED", [{ verification: "CONFIRMED" }], null, undefined
+  ]) assert.equal(isConfirmed(no), false, JSON.stringify(no));
+});
+test("preview() on a call with no preview says the call ran", async () => {
+  const z = await mock(), c = new Zoma({ token: "good", api: z.api });
   await assert.rejects(c.preview("upload_creative", {}), e => /ran and returned no preview/.test(e.message) && e.body.result.id === "c1");
   z.close();
 });
@@ -167,7 +211,16 @@ test("the CLI replaces a revoked sign-in, disconnects, and passes a tool argumen
   assert.equal(JSON.parse(call.stdout).result.status, "PREVIEW"); assert.equal(z.s.calls.at(-1).a.name, "x");
   const bad = await cli(["call", "zoma_status", "{not json"], env);
   assert.equal(bad.code, 1); assert.equal(bad.stderr.trim().split("\n").length, 1);
+  const withEnv = await cli(["disconnect"], { ...env, ZOMA_TOKEN: "another-apps-token" });
+  assert.match(withEnv.stdout, /ended on Zoma and deleted[\s\S]*ZOMA_TOKEN is still set. It was not revoked/);
+  assert.deepEqual(z.s.revoked, ["Bearer good"], "only the saved sign-in is revoked, never ZOMA_TOKEN"); assert.ok(!fs.existsSync(env.ZOMA_TOKEN_FILE));
+  assert.match((await cli(["disconnect"], env)).stdout, /no saved sign-in/);
+  z.close();
+});
+test("disconnect keeps the sign-in when Zoma could not end it", async () => {
+  const z = await mock(), dir = tmp(), env = { ZOMA_API: z.api, ZOMA_TOKEN_FILE: path.join(dir, "t.json") };
+  fs.writeFileSync(env.ZOMA_TOKEN_FILE, JSON.stringify({ access_token: "good", api: z.api })); z.s.mode = "busy";
   const d = await cli(["disconnect"], env);
-  assert.match(d.stdout, /ended on Zoma and deleted/); assert.deepEqual(z.s.revoked, ["Bearer good"]); assert.ok(!fs.existsSync(env.ZOMA_TOKEN_FILE));
+  assert.equal(d.code, 1); assert.match(d.stderr, /still active and was kept/); assert.ok(fs.existsSync(env.ZOMA_TOKEN_FILE));
   z.close();
 });

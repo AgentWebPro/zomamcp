@@ -46,7 +46,7 @@ if input("Make this change? Type yes: ").strip().lower() != "yes":
 else:
     done = zoma.confirm(preview)
     print(done)
-    # Only verification: CONFIRMED means the change happened.
+    # Only an overall verification: CONFIRMED means the change happened. A partial or failed result is not confirmed.
     print("Done." if is_confirmed(done) else "Not confirmed. Check the result above before you try again.")
 ```
 
@@ -58,7 +58,7 @@ Some calls have no preview step, such as creative and asset uploads. `call()` ru
 
 ## Sign-in and settings
 
-- `zoma-ads-mcp connect` signs in and checks that a saved sign-in still works. `zoma-ads-mcp disconnect` ends it on Zoma and deletes it from this computer.
+- `zoma-ads-mcp connect` signs in and checks that a saved sign-in still works. `zoma-ads-mcp disconnect` ends the saved sign-in on Zoma and deletes it from this computer; it never touches `ZOMA_TOKEN`, and it keeps the saved sign-in if Zoma could not end it.
 - The sign-in is saved in `~/.zoma/token.json` together with the server that issued it, and is only ever sent to that server.
 - `ZOMA_TOKEN` (optional) is used instead of the saved sign-in. It is only sent to the standard Zoma server. If Zoma rejects it, update or unset it; the saved sign-in is left alone.
 - `ZOMA_API` (optional, for testing) must be an `https://` address, or one on this computer.

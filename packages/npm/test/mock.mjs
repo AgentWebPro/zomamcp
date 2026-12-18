@@ -19,10 +19,16 @@ export async function mock() {
     if (u.pathname === "/api/zoma/setup/poll") {
       s.polls++;
       if (s.approved === "meta") return send(200, { next_step: "connect_meta", link: "https://z/meta" });
-      if (s.approved === "ask") return send(200, { next_step: "ads_experience", question: "How familiar are you with ads?", options: [{ value: "runs_ads", label: "I run ads" }, { value: "new_to_ads", label: "I'm new" }], link: "https://z/ask" });
+      if (s.approved === "ask") {
+        // Like the hosted service: no link for this step, and the answer comes back on the next poll.
+        if (body.ads_experience === "runs_ads" || body.ads_experience === "new_to_ads") { s.answer = body.ads_experience; s.approved = true }
+        else if (body.ads_experience !== undefined) return send(400, { error: "invalid_request", error_description: "ads_experience must be one of: runs_ads, new_to_ads." });
+        else return send(200, { next_step: "ads_experience", question: "How familiar are you with ads?", options: [{ value: "runs_ads", label: "I run ads" }, { value: "new_to_ads", label: "I'm new" }], message: "Ask the question and poll again with ads_experience.", interval: 0.01 });
+      }
+      if (s.approved === "other") return send(200, { next_step: "fix_meta_page", message: "Create a Facebook Page first." });
       return s.approved ? send(200, { next_step: "complete", access_token: "good", mcp_url: "x" }) : send(400, { error: "authorization_pending", next_step: "sign_in" });
     }
-    if (u.pathname === "/api/zoma/token/revoke") { s.revoked.push(q.headers.authorization); return send(200, { revoked: true }) }
+    if (u.pathname === "/api/zoma/token/revoke") { s.revoked.push(q.headers.authorization); return s.mode === "busy" ? send(429, { error: "Too many requests." }) : send(200, { revoked: true }) }
     if (u.pathname === "/api/meta-toolkit/tools") return auth ? send(200, { tools: TOOLS }) : send(401, { error: "Missing access token." });
     const m = u.pathname.match(/\/tools\/(.+)\/call$/);
     if (m) return auth ? send(200, { result: run(m[1], body.args) }) : send(401, { error: "Missing access token." });

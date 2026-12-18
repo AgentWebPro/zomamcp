@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { runBridge } from "../lib/bridge.mjs";
 import { plan, apply } from "../lib/init.mjs";
-import { SignIn, Zoma, tokenFor, forgetToken, describeStep } from "../lib/client.mjs";
+import { createInterface } from "node:readline/promises";
+import { SignIn, Zoma, tokenFor, savedSignIn, forgetToken, describeStep } from "../lib/client.mjs";
 
 const [cmd, ...rest] = process.argv.slice(2);
 const help = `zoma-ads-mcp               Run the MCP server (what your AI app starts)
@@ -9,7 +10,7 @@ zoma-ads-mcp init          Add Zoma to this project: the connection and a short 
 zoma-ads-mcp remove        Take both out again
                            (both leave a zoma entry they didn't write alone; --force overrides)
 zoma-ads-mcp connect       Sign in from a terminal
-zoma-ads-mcp disconnect    End the saved sign-in and delete it from this computer
+zoma-ads-mcp disconnect    End the saved sign-in and delete it from this computer (ZOMA_TOKEN is not touched)
 zoma-ads-mcp call <tool> '<json>'   Run one tool, for scripts. It never sends confirm:
                            changes to ads return a preview; uploads and other calls with no preview run at once.`;
 
@@ -31,23 +32,39 @@ async function connect() {
     }
   }
   const s = new SignIn({ ref: process.env.ZOMA_REF || "npm_connect" }), f = await s.start();
-  console.log(`Open this link and approve it:\n${f.link}\nCode: ${f.code}`);
-  let shown = f.link, told = "";
+  let told = describeStep({}, f, "terminal"), answer;
+  console.log(told);
   for (;;) {
     await new Promise(r => setTimeout(r, s.flow.wait));
-    const p = await s.poll();
+    const p = await s.poll(answer);
+    answer = undefined;
     if (p.done) return console.log("Connected.");
     if (!s.flow) throw new Error(p.message || `Sign-in stopped (${p.step}). Run connect again.`);
-    const note = describeStep(p);
-    if (p.link !== shown || (note && note !== told)) { shown = p.link; told = note || told; console.log(`${note || "Next step"}:\n${shown}`) }
+    const note = describeStep(p, f, "terminal");
+    if (note !== told) {
+      console.log(told = note);
+      if (p.question && !process.stdin.isTTY) console.log("Answer it in the browser page that opened when you approved.");
+    }
+    if (p.question && process.stdin.isTTY) {
+      const ask = createInterface({ input: process.stdin, output: process.stdout });
+      answer = (await ask.question("Type the first word of your option: ")).trim() || undefined;
+      ask.close();
+    }
   }
 }
+// Acts on the sign-in saved on this computer only. ZOMA_TOKEN belongs to whoever set it and is left alone.
 async function disconnect() {
-  const { token, source } = tokenFor();
-  if (!token) return console.log("Not connected.");
-  const ended = await new Zoma({ token }).revoke().then(() => true, () => false);
-  if (source === "file") forgetToken();
-  console.log(`${ended ? "The sign-in was ended on Zoma" : "Zoma could not be reached to end the sign-in"}${source === "file" ? " and deleted from this computer." : ". Now unset ZOMA_TOKEN."}`);
+  const token = savedSignIn(), env = process.env.ZOMA_TOKEN?.trim() ? "\nZOMA_TOKEN is still set. It was not revoked and is still in use; unset it yourself if you want to stop using it." : "";
+  if (!token) return console.log(`There is no saved sign-in on this computer.${env}`);
+  try { await new Zoma({ token }).revoke() }
+  catch (e) {
+    if (e.status !== 401) { // a 401 means Zoma no longer accepts it, so it is safe to delete
+      process.exitCode = 1;
+      return console.error(`Zoma could not end the sign-in (${e.status || "no answer"}). It is still active and was kept on this computer, so you can run disconnect again.${env}`);
+    }
+  }
+  forgetToken();
+  console.log(`The saved sign-in was ended on Zoma and deleted from this computer.${env}`);
 }
 try {
   if (!cmd) runBridge();

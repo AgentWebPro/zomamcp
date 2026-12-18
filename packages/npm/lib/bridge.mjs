@@ -59,17 +59,16 @@ export function createBridge({ ref = process.env.ZOMA_REF || "npm", api = API, s
   }
 
   // Returns the message to show, or null when sign-in has just finished.
-  async function askToSignIn(id) {
+  async function askToSignIn(id, setupAnswer) {
     let p = {};
     if (signIn.flow) {
-      p = await signIn.poll();
+      p = await signIn.poll(setupAnswer);
       if (p.done) { ready = null; return null }
       if (p.step === "not_interested") return say(id, p.message || "Zoma setup was stopped at the user's request.");
     }
     const f = await signIn.start();
-    const known = describeStep(p);
-    const lead = known || "Zoma isn't connected yet. It takes about 2 minutes. Show the user this link";
-    return say(id, `${lead}:\n${f.link}\n${known ? "" : `Code: ${f.code}\n`}\n${PRICE}\nWhen the user says they're done, call the same tool again. Don't ask them for a password or a token.`);
+    if (!signIn.flow.last) p = {}; // a new sign-in was started, so the old step no longer applies
+    return say(id, `${describeStep(p, f)}\n\n${PRICE}\nWhen the user says they're done, call the same tool again. Don't ask them for a password or a token.`);
   }
 
   return async function handle(msg) {
@@ -86,11 +85,19 @@ export function createBridge({ ref = process.env.ZOMA_REF || "npm", api = API, s
       if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
       if (id === undefined) return null;
       const calling = method === "tools/call";
+      // zoma_setup_answer is the user's reply to a setup question. It is for sign-in only and is never sent to a tool.
+      let setupAnswer;
+      const given = msg.params?.arguments;
+      if (calling && given && typeof given === "object" && "zoma_setup_answer" in given) {
+        const { zoma_setup_answer, ...others } = given;
+        if (typeof zoma_setup_answer === "string") setupAnswer = zoma_setup_answer;
+        msg = { ...msg, params: { ...msg.params, arguments: others } };
+      }
       for (let attempt = 0; attempt < 2; attempt++) {
         let source;
         try { ({ token, source } = tokenFor(api)) } catch (e) { return calling ? say(id, e.message) : fail(id, e.message) }
         if (!token && calling) {
-          const ask = await askToSignIn(id);
+          const ask = await askToSignIn(id, setupAnswer);
           if (ask) return ask;
           continue; // sign-in just finished: run the call with the new token
         }
@@ -100,7 +107,7 @@ export function createBridge({ ref = process.env.ZOMA_REF || "npm", api = API, s
         }
         ready = null;
         if (source === "env") return calling ? say(id, ENV_REJECTED) : fail(id, ENV_REJECTED);
-        forgetToken();
+        if (source === "file") forgetToken(); // never a sign-in that belongs to another server
         if (!calling) return fail(id, "Sign in to Zoma first.");
         const ask = await askToSignIn(id);
         if (ask) return ask;
