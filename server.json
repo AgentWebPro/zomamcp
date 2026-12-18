@@ -5,6 +5,22 @@
   "description": "Manage Google, Meta and X Ads, plus LinkedIn Ads in supported editors. Preview changes first.",
   "version": "1.0.3",
   "websiteUrl": "https://www.zomamcp.com",
+  "icons": [
+    {
+      "src": "https://www.zomamcp.com/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    },
+    {
+      "src": "https://www.zomamcp.com/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/AgentWebPro/zomamcp",
     "source": "github"

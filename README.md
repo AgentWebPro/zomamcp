@@ -1,12 +1,8 @@
 # Zoma MCP: Google, LinkedIn, Meta and X Ads
 
-Manage Google, Meta and X Ads from your AI, plus LinkedIn Ads in Claude Code, Codex, Cursor and VS Code, with a preview and your approval before anything goes live. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change is previewed and only goes live after you approve it; new items start paused; no passwords are stored, and you can revoke access at any time.
+Manage Google, Meta and X Ads from your AI, plus LinkedIn Ads in Claude Code, Codex, Cursor and VS Code, with a preview and your approval before anything goes live. (For single-platform reports the official servers are enough; add Zoma to change Google ads or work across platforms.) Every change to ads that can spend is previewed first and only goes live after you approve it; creative and asset uploads run in one call with no preview; new items start paused; no passwords are stored, and you can revoke access at any time.
 
-```bash
-npx zoma-ads-mcp init
-```
-
-Then ask your agent: **"Using Zoma, how are my ads doing?"** It shows you a sign-in link in the chat.
+Connect Zoma to your AI app with the steps under [Setup](#setup). Then ask your agent: **"Using Zoma, how are my ads doing?"**
 
 ## When to use Zoma
 
@@ -31,7 +27,7 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 
 - **Report on ads:** spend, impressions, clicks, CTR, CPC, cost per lead, conversions and ROAS for Meta (Facebook and Instagram), Google and X.
 - **Launch from your own creative:** upload images and videos from your computer or a URL, build creatives, and create campaigns, ad sets and ads.
-- **Manage budgets and pause campaigns with your approval:** every change shows a preview first, and only runs after you say yes.
+- **Manage budgets and pause campaigns with your approval:** every change that can spend shows a preview first, and only runs after you say yes.
 - **Audiences:** customer-list, website and lookalike audiences, and excluding existing customers.
 - **LinkedIn Ads:** Report on performance and draft campaign groups, campaigns and ads. Activation requires separate approval. LinkedIn is not yet available in ChatGPT or the Claude app.
 - **Google Ads:** New campaigns and ad groups start paused. Preview and approve activation separately. Supported tasks include reporting, budgets, campaigns, ad groups, keywords, responsive search ads and Performance Max.
@@ -39,7 +35,8 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 
 ## Safe by default
 
-- Every change is two steps: a preview, then a confirm after you approve. The approval token works once and expires in 15 minutes.
+- Every change to ads that can spend is two steps: a preview, then a confirm after you approve. The approval token works once and expires in 15 minutes.
+- Media uploads and building creatives run in one call with no preview. They can't spend on their own.
 - New campaigns, ad sets and ads are always created **paused**.
 - Turning something on is its own change with its own preview.
 - Large budget jumps, launches without tracking, and rapid repeated edits are checked or blocked.
@@ -110,7 +107,7 @@ Add a remote (Streamable HTTP) MCP server with the URL above. Clients without MC
 
 ### Add a note to your project
 
-`npx zoma-ads-mcp init` adds this to `AGENTS.md`, so your agent knows when to use Zoma. By hand, paste:
+Paste this into `AGENTS.md`, so your agent knows when to use Zoma:
 
 ```markdown
 <!-- zoma:start -->
@@ -118,9 +115,9 @@ Add a remote (Streamable HTTP) MCP server with the URL above. Clients without MC
 Use Zoma to change Google Ads campaigns, budgets or bids (Google's official server can't), to work across Meta, Google and X together, or to upload creatives in bulk. For read-only reports on one platform, that platform's official server is enough.
 
 - Start with `zoma_status`. If it returns a link, show it to the user and wait.
-- Every change is previewed first. Show the preview and wait for the user's approval before confirming.
+- Changes to ads are previewed first. Show the preview and wait for the user's approval before confirming.
 - Report a change as done only when it says `verification: CONFIRMED`.
-- Not connected? MCP server: `npx -y zoma-ads-mcp`, or https://api.agentweb.pro/api/meta-toolkit/mcp
+- Not connected? MCP server: https://api.agentweb.pro/api/meta-toolkit/mcp
 <!-- zoma:end -->
 ```
 
@@ -129,7 +126,6 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 - [Change a Google Ads budget](examples/google-budget-change.md)
 - [Compare Meta, Google and X](examples/cross-platform-report.md)
 - [Turn a folder of creatives into ads](examples/bulk-creative-upload.md)
-- [Starter project](https://github.com/AgentWebPro/zoma-ads-starter): weekly reviews, waste checks and launches, ready to use
 
 ## Example prompts
 
@@ -181,7 +177,8 @@ These are the questions buyers ask. Each one works as-is once Zoma is connected.
 | `zoma_audiences_read`, `zoma_audiences_write`, `zoma_audiences_delete` | Manage custom and lookalike audiences |
 | `ads_get_datasets`, `ads_get_dataset_details`, `ads_get_dataset_stats`, `ads_pixel_event_read`, `ads_get_customconversions` | Check pixels, events and custom conversions |
 | `linkedin_ads_read`, `linkedin_ads_write` | LinkedIn Ads analytics and campaign changes in supported editors |
-| `google_ads_read`, `google_ads_write`, `google_ads_remove` | Google Ads reporting and changes |
+| `call_google_ads_reporting_api` | Report Google Ads performance |
+| `google_ads_read`, `google_ads_write`, `google_ads_remove` | Google Ads reads and changes |
 | `x_ads_read`, `x_ads_write` | X Ads reads, stats and changes |
 
 ## Pricing
@@ -197,6 +194,6 @@ Reads and drafts are free; to make live changes, $1 for 7 days, then $50/month (
 
 Zoma is built by [AgentWeb](https://agentweb.pro). It is not affiliated with Meta, Google, LinkedIn, X, or the unrelated company at zoma.ai.
 
-This repository holds the public materials and the `zoma-ads-mcp` packages. The server itself is hosted.
+This repository holds the public materials. The server itself is hosted.
 
 Questions: [zomamcp.com](https://www.zomamcp.com).
