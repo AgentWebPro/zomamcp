@@ -1,7 +1,7 @@
 {
   "name": "zoma-ads-mcp",
   "version": "1.0.0",
-  "description": "Zoma: Google Ads MCP with write access (Meta, Google, X). Preview and approve every change.",
+  "description": "Zoma: Google Ads MCP with write access (Meta, Google, X). Changes to ads are previewed first.",
   "mcpName": "com.zomamcp/zoma",
   "type": "module",
   "bin": { "zoma-ads-mcp": "bin/zoma.mjs" },

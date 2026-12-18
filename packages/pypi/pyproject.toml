@@ -1,11 +1,11 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.26,<2"]
 build-backend = "hatchling.build"
 
 [project]
 name = "zoma-ads-mcp"
 version = "1.0.0"
-description = "Zoma: Google Ads MCP with write access (Meta, Google, X). Preview and approve every change."
+description = "Zoma: Google Ads MCP with write access (Meta, Google, X). Changes to ads are previewed first."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
