@@ -13,7 +13,8 @@ jobs:
         with: { node-version: "${{ matrix.node }}" }
       - run: node --test
   python:
-    runs-on: ubuntu-latest
+    # Python 3.9 is the oldest version the package declares. The newest runner image no longer offers it.
+    runs-on: ${{ matrix.python == '3.9' && 'ubuntu-22.04' || 'ubuntu-latest' }}
     strategy: { fail-fast: false, matrix: { python: ["3.9", "3.12", "3.14"] } }
     defaults: { run: { working-directory: packages/pypi } }
     steps:
