@@ -1,10 +1,30 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.zomamcp/zoma",
-  "description": "Plan, launch and report on Meta, Google and X ads from Claude, ChatGPT, Codex and Cursor.",
-  "title": "ZomaMCP by AgentWeb",
-  "version": "1.0.0",
+  "title": "Zoma MCP: Google, LinkedIn, Meta and X Ads",
+  "description": "Manage Google, Meta and X Ads, plus LinkedIn Ads in supported editors. Preview changes first.",
+  "version": "1.0.3",
   "websiteUrl": "https://www.zomamcp.com",
+  "icons": [
+    {
+      "src": "https://www.zomamcp.com/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    },
+    {
+      "src": "https://www.zomamcp.com/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/AgentWebPro/zomamcp",
+    "source": "github"
+  },
   "remotes": [
     {
       "type": "streamable-http",
