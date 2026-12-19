@@ -1,0 +1,25 @@
+# Prepares the npm release. Nothing is public until a person approves it on npmjs.com.
+#
+# Before the first run, a repository admin must:
+#   1. Create the "release" environment (Settings > Environments) with required reviewers,
+#      "Prevent self-review" on, and deployment branches limited to main.
+#   2. Store NPM_TOKEN as a secret of that environment, not of the repository:
+#      a granular token with "Read and write (stage only)".
+# Without step 1, GitHub creates the environment on first run with no rules at all.
+name: Publish to npm
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    defaults: { run: { working-directory: packages/npm } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - run: node --test
+      - run: npx -y npm@12 stage publish --access public
+        env: { NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}" }
+      - run: echo "Approve it at https://www.npmjs.com under your account's staged packages." >> "$GITHUB_STEP_SUMMARY"

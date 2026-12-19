@@ -1,0 +1,24 @@
+# Runs the package tests on every pull request. Publishes nothing and needs no keys.
+name: Test
+on: { pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { node: [18, 22, 24] } }
+    defaults: { run: { working-directory: packages/npm } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ matrix.node }}" }
+      - run: node --test
+  python:
+    # Python 3.9 is the oldest version the package declares. The newest runner image no longer offers it.
+    runs-on: ${{ matrix.python == '3.9' && 'ubuntu-22.04' || 'ubuntu-latest' }}
+    strategy: { fail-fast: false, matrix: { python: ["3.9", "3.12", "3.14"] } }
+    defaults: { run: { working-directory: packages/pypi } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ matrix.python }}" }
+      - run: python -m unittest tests/test_zoma.py
