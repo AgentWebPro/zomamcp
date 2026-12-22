@@ -1,4 +1,4 @@
-## Ads (Meta, Google, X)
+## Ads (Google, LinkedIn, Meta, X)
 
 For ad-account tasks (reports, budgets, campaigns, creatives), use the Zoma MCP server (`zoma`).
 

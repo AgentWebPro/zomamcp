@@ -5,7 +5,7 @@ description: Use for Google Ads campaign, bid or budget changes, cross-platform 
 
 ## When to use Zoma
 
-Use Zoma to change Google Ads campaigns, budgets or bids (Google's official server can't), to work across Meta, Google and X together, or to upload creatives in bulk. Every change is previewed and only goes live after the user approves it. For read-only reports on one platform, that platform's official MCP server is enough.
+Use Zoma to change Google Ads campaigns, budgets or bids (Google's official server can't), to work across Meta, Google and X together, or to upload creatives in bulk. Every change to ads that can spend is previewed first; wait for the user's approval before confirming. For read-only reports on one platform, that platform's official MCP server is enough.
 
 ## Rules
 
@@ -19,12 +19,13 @@ Details: [Zoma agent guide](https://api.agentweb.pro/api/meta-toolkit/skill.md).
 
 Reads and drafts are free; to make live changes, $1 for 7 days, then $50/month (5,000 calls).
 
-Every change is previewed and only goes live after you approve it; new items start paused; no passwords are stored, and you can revoke access at any time.
+Every change to ads that can spend is previewed first, and the agent is told to wait for your approval before confirming. Media uploads and building creatives run with no preview; they can't spend on their own. New items start paused; no passwords are stored, and you can revoke access at any time.
 
 ## Platform and tool references
 
 - [Meta Ads](meta.md)
 - [Google Ads](google-ads.md)
 - [X Ads](x-ads.md)
+- LinkedIn Ads: `linkedin_ads_read` and `linkedin_ads_write`, in Claude Code, Codex, Cursor and VS Code. Not yet available in ChatGPT or the Claude app.
 - [Uploads](uploads.md)
 - [Tool inventory](../../TOOLS.md)
