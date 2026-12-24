@@ -72,7 +72,7 @@ Or install the plugin, which adds the same server plus the Zoma Ads skill. Insid
 /plugin install zoma --marketplace AgentWebPro/zomamcp
 ```
 
-Then run `/mcp`, choose `zoma` and sign in. Use the command or the plugin, not both.
+Then run `/mcp`, choose `plugin:zoma:zoma` and sign in. Use the command or the plugin, not both.
 
 ### ChatGPT
 
