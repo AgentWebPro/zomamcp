@@ -66,6 +66,14 @@ claude mcp add --transport http zoma https://api.agentweb.pro/api/meta-toolkit/m
 
 The first connection opens the Zoma login in your browser.
 
+Or install the plugin, which adds the same server plus the Zoma Ads skill. Inside Claude Code 2.1.275 or later, run:
+
+```
+/plugin install zoma --marketplace AgentWebPro/zomamcp
+```
+
+Then run `/mcp`, choose `zoma` and sign in. Use the command or the plugin, not both.
+
 ### ChatGPT
 
 1. In ChatGPT on the web, open [Plugins](https://chatgpt.com/plugins), select **+** then **Add custom MCP server**.
@@ -127,6 +135,15 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 - [Change a Google Ads budget](examples/google-budget-change.md)
 - [Compare Meta, Google and X](examples/cross-platform-report.md)
 - [Turn a folder of creatives into ads](examples/bulk-creative-upload.md)
+
+The guides above walk through each step. These are short prompts to copy and paste:
+
+- [Google budget cuts](examples/google.md)
+- [Paused Meta campaign](examples/meta.md)
+- [X Ads reporting](examples/x.md)
+- [Meta and Google weekly report](examples/report.md)
+- [Creative upload](examples/creative.md)
+- [Weekly report, in Chinese (中文)](examples/wechat.md)
 
 ## Example prompts
 
