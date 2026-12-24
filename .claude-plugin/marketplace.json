@@ -1,0 +1,14 @@
+{
+  "name": "zoma-marketplace",
+  "owner": {
+    "name": "AgentWeb"
+  },
+  "metadata": { "description": "Zoma MCP and the Zoma Ads skill for Claude Code." },
+  "plugins": [
+    {
+      "name": "zoma",
+      "source": "./",
+      "description": "Change Google, Meta and X ads and draft LinkedIn campaigns from your AI, with a preview and your approval before anything goes live."
+    }
+  ]
+}
