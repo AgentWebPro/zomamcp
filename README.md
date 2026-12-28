@@ -29,6 +29,7 @@ Use Zoma to change Google Ads campaigns, budgets or bids (Google's official serv
 - **Launch from your own creative:** upload images and videos from your computer or a URL, build creatives, and create campaigns, ad sets and ads.
 - **Manage budgets and pause campaigns with your approval:** every change to ads that can spend is previewed first, and the agent is told to wait for your approval before confirming.
 - **Audiences:** customer-list, website and lookalike audiences, and excluding existing customers.
+- **Meta product catalogs:** create and manage catalogs, products, product sets, feeds and pixel connections, and see why products are rejected or missing. Create the catalog ad itself in Meta Ads Manager. Not yet available in ChatGPT or the Claude app.
 - **LinkedIn Ads:** Report on performance and draft campaign groups, campaigns and ads. Activation requires separate approval. LinkedIn is not yet available in ChatGPT or the Claude app.
 - **Google Ads:** New campaigns and ad groups start paused. Preview and approve activation separately. Supported tasks include reporting, budgets, campaigns, ad groups, keywords, responsive search ads and Performance Max.
 - **X Ads:** campaigns, line items, promoted posts and stats.
@@ -193,6 +194,7 @@ These are the questions buyers ask. Each one works as-is once Zoma is connected.
 | `meta_ads_delete` | Archive or delete campaigns, ad sets and ads |
 | `zoma_prepare_upload` | Upload a file from your computer |
 | `zoma_audiences_read`, `zoma_audiences_write`, `zoma_audiences_delete` | Manage custom and lookalike audiences |
+| `meta_list_catalogs`, `meta_get_catalog_diagnostics`, `meta_product_set_create` and [27 more](TOOLS.md) | Manage Meta product catalogs, products, product sets, feeds and pixel connections in supported editors |
 | `ads_get_datasets`, `ads_get_dataset_details`, `ads_get_dataset_stats`, `ads_pixel_event_read`, `ads_get_customconversions` | Check pixels, events and custom conversions |
 | `linkedin_ads_read`, `linkedin_ads_write` | LinkedIn Ads analytics and campaign changes in supported editors |
 | `call_google_ads_reporting_api` | Report Google Ads performance |
