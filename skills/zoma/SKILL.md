@@ -24,7 +24,7 @@ Media uploads and building creatives run with no preview; they can't spend on th
 
 ## Platform and tool references
 
-- [Meta Ads](meta.md)
+- [Meta Ads and product catalogs](meta.md)
 - [Google Ads](google-ads.md)
 - [X Ads](x-ads.md)
 - LinkedIn Ads: report with `linkedin_ads_read` and draft campaign groups, campaigns and ads with `linkedin_ads_write`. Activation requires separate approval. Changes work only for ad accounts LinkedIn has enabled for Zoma; if the result says access is not enabled, tell the user and don't retry. Available in Claude Code, Codex, Cursor and VS Code. Not yet available in ChatGPT or the Claude app.
