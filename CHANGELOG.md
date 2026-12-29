@@ -8,6 +8,7 @@
 - Generated inventory of the default MCP tools. Before each release, run `node scripts/update-tools.mjs --check` (Node 18 or later) to compare `TOOLS.md` with the live server; run it without `--check` to refresh the file.
 
 - Product catalog guidance in the README, the Claude Code plugin and the Meta examples.
+- A Cursor plugin with the same server and the Zoma Ads skill.
 
 ### Changed
 

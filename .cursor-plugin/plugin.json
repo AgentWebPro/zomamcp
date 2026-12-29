@@ -1,0 +1,14 @@
+{
+  "name": "zoma",
+  "displayName": "Zoma",
+  "version": "1.0.3",
+  "description": "Connect your AI agent to your own ad accounts to report on ads and change them. Changes to campaigns, ad sets, ads, budgets and audiences are previewed first.",
+  "author": { "name": "AgentWeb", "email": "support@agentweb.pro" },
+  "homepage": "https://www.zomamcp.com",
+  "repository": "https://github.com/AgentWebPro/zomamcp",
+  "logo": "assets/logo.png",
+  "keywords": ["ads", "advertising", "marketing", "reporting", "mcp"],
+  "category": "integrations",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}
